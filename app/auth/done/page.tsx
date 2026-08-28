@@ -4,7 +4,8 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { PageFrame } from "@/components/layout";
 import { useAuthMe } from "@/features/auth";
 
@@ -43,9 +44,9 @@ export default function AuthDonePage() {
             <Button type="button" variant="outline" onClick={() => refetch()}>
               Try again
             </Button>
-            <Button type="button" asChild variant="ghost">
-              <Link href="/">Go home</Link>
-            </Button>
+            <Link href="/" className={cn(buttonVariants({ variant: "ghost" }))}>
+              Go home
+            </Link>
           </div>
         </div>
       ) : (
