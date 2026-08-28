@@ -82,6 +82,8 @@ Next.js App Router (this repo **is** the app), React, TypeScript strict, Tailwin
 FastAPI owns cookies (`wandr_session`, `wandr_token`). FE never stores tokens in `localStorage` / `sessionStorage` / readable JS cookies.
 
 - `features/auth/use-auth-me.ts` — Query key `["auth","me"]`; trips may import from the auth **barrel** for list gates, claim/delete/edit gates, and 403 viewer context
+- Login: browser navigation to `{API}/api/v1/auth/google` via `startGoogleLogin()`
+- OAuth return: API redirects to `/auth/done` (success) or `/auth/error?reason=…` (failure); both re-probe or offer retry — no Next.js session owner
 - `/trips/[id]` and `/generate` have no required-auth wrapper; `/trips` list is gated in UI (login CTA for guests)
 - `session-header.tsx` stays fetch-free of trips and places HTTP
 

@@ -66,15 +66,9 @@ export function SessionHeader() {
             <>
               <SessionChip />
               {is_guest ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button type="button" size="sm" onClick={startGoogleLogin}>
-                    Login
-                  </Button>
-                  <span className="max-w-xs text-xs text-muted-foreground">
-                    Login may land on the API JSON page until FRONTEND_URL bounce
-                    exists. Guest browsing still works.
-                  </span>
-                </div>
+                <Button type="button" size="sm" onClick={startGoogleLogin}>
+                  Login
+                </Button>
               ) : (
                 <Button
                   type="button"
