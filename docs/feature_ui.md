@@ -147,6 +147,8 @@ Generate page still mounts planner barrel only.
 
 **Mobile:** itinerary first; map in a tab/sheet. Tile/style/GeoJSON failure still **collapses the map** and keeps the day list.
 
+Route overlays are server GeoJSON LineStrings only (sibling BE `hybrid-routing-trip-polylines` / `ROUTING_BACKEND=hybrid`). Never draw crow-flies from stop coordinates. Basemap style URL ≠ route geometry. Overlay paint uses casing + high-contrast stroke (`map-route-line-contrast`) so routes stay readable on street basemaps.
+
 Itinerary:
 
 - Trip header: status, days, preference chips, claim + delete.

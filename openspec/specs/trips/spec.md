@@ -101,6 +101,36 @@ After trip GET succeeds, the system MAY request `GET /api/v1/trips/{trip_id}/geo
 - **WHEN** geojson returns 404, 5xx, or a network error after a successful trip GET
 - **THEN** an error toast is shown, the map is collapsed, and the day list remains
 
+### Requirement: Route lines stay server-sourced when the API emits LineStrings
+The trip map MUST continue to render `LineString` features from `GET /api/v1/trips/{trip_id}/geojson` as day routes and MUST NOT invent `[lng, lat]` or synthesize LineStrings from stop Point coordinates when polylines are missing. Frontend docs (`docs/app/system.md` at minimum) MUST name the sibling backend OpenSpec change `hybrid-routing-trip-polylines` as the source of road geometry and MUST note that existing trips may remain Point-only until regenerate or owner day reoptimize after that backend ships.
+
+#### Scenario: LineStrings from GeoJSON are painted
+- **WHEN** trip GET succeeded and geojson includes one or more LineString features
+- **THEN** the map shows a visible route line overlay in addition to Point markers
+
+#### Scenario: Missing lines still never invent routes
+- **WHEN** geojson has Point features and no LineStrings
+- **THEN** the system renders points only and does not draw client-invented crow-flies between stops
+
+#### Scenario: Docs point at sibling BE change
+- **WHEN** an agent reads FE trip/map system docs after this change
+- **THEN** those docs reference `hybrid-routing-trip-polylines` (guideagent) and do not instruct inventing GeoJSON on the client
+
+### Requirement: Trip route lines are visually distinct on the basemap
+When GeoJSON includes LineString features, the trip map MUST render day routes with enough contrast to remain readable on a street-style basemap (e.g. MapTiler streets). The system MUST use a route stroke that does not rely on thin blue-on-blue alone. The system SHOULD draw a lighter casing (halo) under the route line and a thicker primary stroke so the itinerary path is distinguishable from basemap roads. Point stop markers MUST remain visible above the route. Missing LineStrings MUST still render Points only; the system MUST NOT invent coordinates or synthesize LineStrings.
+
+#### Scenario: LineStrings readable on street basemap
+- **WHEN** trip GeoJSON includes LineString features and a street-style map style is in use
+- **THEN** the map shows a route overlay that is visually distinct from ordinary basemap road coloring (wider and/or contrasting stroke, with casing when implemented)
+
+#### Scenario: Points stay on top
+- **WHEN** both Point and LineString features are present
+- **THEN** stop markers remain visible above the route lines
+
+#### Scenario: No LineStrings still points-only
+- **WHEN** GeoJSON has Point features and no LineStrings
+- **THEN** the map shows markers only and does not invent crow-flies between stops
+
 ### Requirement: Authenticated trip list without fake guest data
 
 The system MUST provide a trip list at `/trips` for authenticated viewers. List data MUST come from `GET /api/v1/trips` as a bare paginated response whose items match generated `TripOut` (not forced through the success envelope). The list page module MUST NOT call the JSON gateway, `fetch`, or Query hooks directly — it MUST mount trip list UI only. The list query MUST NOT run for anonymous viewers. HTTP 401 or `unauthorized` MUST show a login CTA and MUST NOT spin forever or invent a guest list. When `items` is empty, the system MUST show empty UI and MUST NOT invent trips. Guest trip detail at `/trips/{id}` MUST remain Optional + ownership and MUST NOT gain a required-auth wrapper because of the list route.

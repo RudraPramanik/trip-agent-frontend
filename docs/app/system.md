@@ -49,6 +49,7 @@ Next.js App Router (this repo **is** the app), React, TypeScript strict, Tailwin
 - `features/trips/trip-forbidden.tsx` — guest session-mismatch vs authenticated ownership (viewer context via `useAuthMe`); guest path has **no** login CTA
 - `features/trips/trip-not-found.tsx` — 404 panel
 - `features/trips/trip-map.tsx` — MapLibre Client Component; Points + LineStrings from GeoJSON only; never invent coordinates; style/tile failure → collapse; OSM/demo fallback **dev only**
+- **Route lines vs basemap:** `NEXT_PUBLIC_MAP_STYLE_URL` is tiles/style only. Day route LineStrings come from `GET /trips/{id}/geojson` after the API persists `TripPlace.polyline`. Sibling BE OpenSpec: `hybrid-routing-trip-polylines` (`ROUTING_BACKEND=hybrid`). Parent vault: `cross-trip-route-polylines`. Trips saved under haversine stay Point-only until regenerate or owner day reoptimize — do not synthesize crow-flies on the client. **Paint:** route overlay uses a thin white casing + rose high-contrast stroke (not a thick fill that can obscure MapTiler streets; `map-route-line-contrast`).
 - `features/trips/trip-page.tsx` / `index.ts` — page-facing barrel; mounts `PlacesPicker` from the places barrel (MUST NOT import `lib/api/places`)
 - `app/trips/[id]/page.tsx` — Server Component; awaits `params`; mounts trips barrel only (no `getJson` / `useQuery` / MapLibre / mutations)
 
@@ -126,12 +127,13 @@ Frontend-only discovery at `/explore`. Guest-unblocked. **No nearby/radius HTTP.
 | Missing Option A narrative | Omit prose; still show days/stops |
 | Empty `places` | Empty UI; no fake stops |
 | Trip GET network / 5xx | Toast + retry; no infinite spinner |
-| Missing LineStrings | Points only; never invent coordinates |
+| Missing LineStrings | Points only; never invent coordinates (BE `ROUTING_BACKEND=haversine` or OSRM soft-fail — see sibling `hybrid-routing-trip-polylines`) |
 | Empty / bad GeoJSON | No overlay; day list remains |
 | Tile / style failure | Collapse map; day list remains |
 | Missing style URL (production) | Collapse map; do not use OSM |
 | Missing style URL (development) | Demo/OSM-compatible fallback + helper text |
 | GeoJSON 404/5xx | Toast; map collapsed; list still shown |
+| LineStrings present | Paint day route with thin white casing + rose stroke + Point markers on top (`trip-map.tsx`; `map-route-line-contrast`) |
 | 401 / guest on `/trips` list | Login CTA; no fake guest list |
 | Empty trip list | Empty UI; never invent trips |
 | Claim while guest / 401 | Login CTA; do not pretend claimed |

@@ -571,7 +571,9 @@ type TripLineFeature = {
 };
 ```
 
-MapLibre: use Point features for markers; LineString features for day routes. Missing polylines → points only (never invent coordinates).
+MapLibre: use Point features for markers; LineString features for day routes. Missing polylines → points only (never invent coordinates). Route overlay paint: light casing under a thicker high-contrast stroke so paths stay visible on MapTiler streets (OpenSpec `map-route-line-contrast`) — not thin blue that blends with basemap roads.
+
+**Sibling BE / parent:** Road geometry is produced by guideagent OpenSpec `hybrid-routing-trip-polylines` (`ROUTING_BACKEND=hybrid`). Parent vault change `cross-trip-route-polylines` routes cross-repo agents. FE OpenSpec for this awareness: `trip-route-polyline-map`. Basemap (`NEXT_PUBLIC_MAP_STYLE_URL`) is independent of route overlays. After BE hybrid ships, regenerate or reoptimize so GeoJSON gains LineStrings — do not synthesize routes from stop lat/lng.
 
 ---
 
