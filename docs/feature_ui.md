@@ -58,7 +58,7 @@ Sticky shell
 /dev/ui               Keep as scratch; not in product nav
 ```
 
-**Search** in the header remains a `Link` to `/#destination-search` (or `/`). It MUST NOT render a typeahead and MUST NOT call `GET /destinations/search`. Real search stays on Home (and may be **composed** on Explore as destinations feature UI, not as header HTTP).
+**Search** in the header remains a `Link` to `/#destination-search` (or `/`). It MUST NOT render a typeahead and MUST NOT call `GET /destinations/resolve` (or search). Real resolve stays on Home (and may be **composed** on Explore as destinations feature UI, not as header HTTP).
 
 **Explore** is guest-reachable. No required-auth wrapper.
 
@@ -110,7 +110,7 @@ Behavior below is **visual/IA**. Wire, Query keys, abort, and error copy stay as
 **Hero** (Trip.com / Layla energy):
 
 - Full-width panel: headline (“Plan a trip that actually fits the place”), supporting line, large search field (min 2 chars, ~300ms debounce, 429 disable ~2s — unchanged).
-- Results as destination **rows/cards** (`display_name`, `country`) — still only real `DestinationOut`. Empty: “No destinations match”. Error + retry. No invented destinations.
+- Results via **resolve** (`GET /destinations/resolve`): `destination` row, `hubs` HITL chips, or `ambiguous` candidates — still only real `DestinationOut`. No map pin required. Empty/error + retry. No invented destinations.
 
 **After `?destination=`:**
 
@@ -217,7 +217,7 @@ Proof during apply: Playwright MCP against `http://localhost:3000` with API up. 
 
 | Flow | Still true after UI |
 |------|---------------------|
-| Guest home search ≥2 chars | `GET /destinations/search?q=` |
+| Guest home search ≥2 chars | `GET /destinations/resolve?q=` |
 | Select result | URL `?destination=` |
 | Sparse | Generate enabled (at planner floor); warning copy |
 | Below floor | Prepare; Generate off until floor |

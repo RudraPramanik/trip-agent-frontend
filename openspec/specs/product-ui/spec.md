@@ -27,12 +27,12 @@ The system MUST apply a shared product visual system (travel tokens, typography,
 
 ### Requirement: Home search and readiness stay contract-true under the new layout
 
-Home MUST still debounce destination search, require at least two characters before requesting `GET /api/v1/destinations/search`, write `?destination=` on select, show readiness only when that query is present, warn-and-allow sparse at the planner floor, show Prepare below the floor, and navigate Generate to `/generate?destination=` without posting planner generate. Empty search, 404 destination, 429, and network/5xx MUST remain empty/error/retry UI with no invented destinations or readiness metrics.
+Home MUST still debounce destination resolve, require at least two characters before requesting `GET /api/v1/destinations/resolve`, present destination | hub HITL | ambiguous candidates from `DestinationResolveOut`, write `?destination=` on select without requiring a map pin, show readiness only when that query is present, warn-and-allow sparse at the planner floor, show Prepare below the floor, and navigate Generate to `/generate?destination=` without posting planner generate. Empty resolve, 404 destination, 429, and network/5xx MUST remain empty/error/retry UI with no invented destinations or readiness metrics.
 
-#### Scenario: Search still hits the live contract
+#### Scenario: Resolve still hits the live contract
 
 - **WHEN** a guest types a query of at least two characters on home
-- **THEN** after debounce the system requests `GET /api/v1/destinations/search?q=` with credentials and shows only returned `display_name` rows (and country if present) or the empty state
+- **THEN** after debounce the system requests `GET /api/v1/destinations/resolve?q=` with credentials and shows only returned destination/hub/candidate rows or the empty state
 
 #### Scenario: Generate from home still does not stream
 

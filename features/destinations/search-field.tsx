@@ -44,7 +44,7 @@ export function SearchField({ onQueryChange, disabled }: SearchFieldProps) {
           id="destination-q"
           type="search"
           autoComplete="off"
-          placeholder="Search destinations"
+          placeholder="Search a city or country"
           className="h-12 rounded-xl bg-background pr-3 pl-10 text-base"
           {...register("q")}
           disabled={disabled}

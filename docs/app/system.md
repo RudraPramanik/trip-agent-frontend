@@ -26,7 +26,7 @@ Next.js App Router (this repo **is** the app), React, TypeScript strict, Tailwin
 - `lib/api/errors.ts` — `NetworkError` / `ApiError`
 - `lib/api/health.ts` — `GET /api/v1/health`
 - `lib/api/auth.ts` — `getMe` and `logout`
-- `lib/api/destinations.ts` — search + readiness + prepare (`POST /destinations/{id}/prepare`, omit body; HTTP 202 success envelope is OK)
+- `lib/api/destinations.ts` — resolve + search + readiness + prepare (`GET /destinations/resolve?q=`, `GET /destinations/search?q=`, `POST /destinations/{id}/prepare`, omit body; HTTP 202 success envelope is OK)
 - `lib/api/places.ts` — `listPlaces` (`parse: "paginated"` → `PlaceOut`). No trip-edit here. `getPlace` not added (list row is enough)
 - `lib/api/trips.ts` — `getTrip` (`parse: "api"`), `getTripGeojson` (`parse: "raw"`), `listTrips` (`parse: "paginated"`), `claimTrip` (`parse: "api"`), `deleteTrip` (`parse: "empty"` / HTTP 204), `reorderDayStops` PATCH, `addDayStop` POST, `removeDayStop` DELETE (`parse: "api"` / HTTP 200 TripOut, **not** 204), `reoptimizeDay` POST no body (JSON, not SSE)
 - Domain stub (empty): `planner.ts` — generate is **not** envelope JSON; planner generate uses SSE in `lib/sse/planner.ts`
@@ -89,8 +89,10 @@ FastAPI owns cookies (`wandr_session`, `wandr_token`). FE never stores tokens in
 
 ## Destinations
 
-Search + readiness + guest Prepare. Search does **not** scrape. Selecting a result writes `?destination=` and does **not** POST prepare.
+Primary home/explore intake uses **resolve** (`GET /destinations/resolve?q=`), not map pins. `kind`: `destination` (city) → selectable row; `hubs` (country/region) → HITL hub chips; `ambiguous` → candidate list. Selection writes `?destination=` then existing readiness/prepare → `/generate?destination=`. Search client remains for listing; resolve is the intake path. No map/`base_lat` required.
 
+- `features/destinations/use-destination-resolve.ts` — Query key `["destinations","resolve", q]`; debounce ~300ms; min 2 chars; retry 1
+- `features/destinations/resolve-results.tsx` — discriminated HITL UI; empty/error/retry; no invented ids
 - `features/destinations/use-destination-readiness.ts` — Query key `["destinations","readiness", id]`; optional poll ~2s while preparing; stop at `place_count >= 10` or ~120s
 - `features/destinations/use-destination-prepare.ts` — mutation `retry: false`; invalidate readiness on 200 `ready`
 - `features/destinations/readiness-card.tsx` — Generate `Link` to `/generate?destination=<id>` only when `place_count` meets the planner floor (default 10). Below the floor: Prepare CTA (no login wall). `sparse` with enough places still generates. Destinations does **not** import trips HTTP or planner SSE.

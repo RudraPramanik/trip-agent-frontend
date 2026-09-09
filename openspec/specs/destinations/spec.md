@@ -2,56 +2,71 @@
 
 ## Purpose
 
-Lets guests find a destination on home and see whether that destination is ready enough to generate, without a login wall, fake rows, or a hard block on sparse coverage.
+Lets guests find a plannable destination on home (and explore) via search-first resolve, with hub HITL when the query is too large for one radius, then readiness/prepare—without a login wall, fake rows, or a required map pin.
 
 ## Requirements
 
-### Requirement: Home search is guest-reachable and uses the search contract
+### Requirement: Home intake is guest-reachable and uses the resolve contract
 
-The system MUST provide destination search on the home page. Guests MUST be able to use it (no login wall). Search MUST call `GET /api/v1/destinations/search` through the existing cookie-aware HTTP gateway (credentials included, abortable) with query parameter `q`. The payload MUST be the generated `DestinationOut` list from the success envelope. The system MUST NOT invent destinations, MUST NOT invent a `search_available` field, and MUST NOT require authentication to search.
+The system MUST provide destination intake on the home page. Guests MUST be able to use it (no login wall). Primary intake MUST call `GET /api/v1/destinations/resolve` through the existing cookie-aware HTTP gateway (credentials included, abortable) with query parameter `q`. The payload MUST be the generated `DestinationResolveOut` from the success envelope (`kind`: `destination` | `hubs` | `ambiguous`). The system MUST NOT invent destinations, MUST NOT invent a `search_available` field, MUST NOT require authentication to resolve, and MUST NOT require a map pin or `base_lat` / `base_lng` to select a destination. Existing `GET /api/v1/destinations/search` MAY remain available as a listing client but MUST NOT be the primary home intake path.
 
-#### Scenario: Guest can search
+#### Scenario: Guest can resolve a city
 
-- **WHEN** a guest opens home and types a query of at least two characters
-- **THEN** after a short debounce the system requests `GET /api/v1/destinations/search?q=` with credentials and shows matching `display_name` rows (and country if present) or the empty state
+- **WHEN** a guest opens home and types a city-scale query of at least two characters (e.g. Darjeeling)
+- **THEN** after a short debounce the system requests `GET /api/v1/destinations/resolve?q=` with credentials and, when `kind` is `destination`, shows that destination for selection (or empty UI) without requiring map coordinates
+
+#### Scenario: Country or oversized query shows hub HITL
+
+- **WHEN** resolve returns `kind` `hubs`
+- **THEN** the UI presents hub options (chips or list) and MUST NOT start prepare/generate against a country centroid alone
+
+#### Scenario: Ambiguous query shows candidates
+
+- **WHEN** resolve returns `kind` `ambiguous`
+- **THEN** the UI presents the candidate list for explicit selection
 
 #### Scenario: Query shorter than two characters
 
 - **WHEN** the trimmed search query has length less than 2
-- **THEN** the system MUST NOT request `/api/v1/destinations/search` and MAY show helper text that at least two characters are required (not a blocking red error)
+- **THEN** the system MUST NOT request `/api/v1/destinations/resolve` and MAY show helper text that at least two characters are required (not a blocking red error)
 
-#### Scenario: Empty result list
+#### Scenario: Empty result
 
-- **WHEN** search succeeds with an empty `data` array
-- **THEN** the system shows empty UI (“No destinations match” or equivalent) and MUST NOT invent placeholder destinations
+- **WHEN** resolve succeeds with no selectable destination, hubs, or candidates
+- **THEN** the system shows empty UI and MUST NOT invent placeholder destinations
 
-### Requirement: Search is debounced and rate-limit aware
+### Requirement: Resolve is debounced and rate-limit aware
 
-The system MUST debounce the value used for search so rapid typing does not send one request per keystroke (about 300ms of stability). On HTTP 429 or API code `rate_limit_exceeded`, the existing query-error toast MUST appear and the search control MUST be briefly disabled (about 2 seconds). The system MUST NOT add a second custom toast stack for this case. Network or 5xx failures MUST use the existing error toast and the results area MUST show error plus retry, not an infinite spinner.
+The system MUST debounce the value used for resolve so rapid typing does not send one request per keystroke (about 300ms of stability). On HTTP 429 or API code `rate_limit_exceeded`, the existing query-error toast MUST appear and the search control MUST be briefly disabled (about 2 seconds). The system MUST NOT add a second custom toast stack for this case. Network or 5xx failures MUST use the existing error toast and the results area MUST show error plus retry, not an infinite spinner.
 
 #### Scenario: Rapid typing
 
 - **WHEN** the visitor types several characters faster than the debounce window
-- **THEN** the number of search requests is visibly lower than the number of keystrokes
+- **THEN** the number of resolve requests is visibly lower than the number of keystrokes
 
-#### Scenario: Search rate limited
+#### Scenario: Resolve rate limited
 
-- **WHEN** search returns 429 or `rate_limit_exceeded`
+- **WHEN** resolve returns 429 or `rate_limit_exceeded`
 - **THEN** an error toast is shown and the search input is briefly disabled, then usable again
 
-#### Scenario: Search network or 5xx
+#### Scenario: Resolve network or 5xx
 
-- **WHEN** search fails with a network error or 5xx after the allowed retry
+- **WHEN** resolve fails with a network error or 5xx after the allowed retry
 - **THEN** an error toast is shown and the results area offers retry instead of spinning forever
 
 ### Requirement: Selecting a result writes destination into the URL
 
-Selecting a search result MUST write `?destination=<destination id>` into the home URL (replace or push). Destination selection MUST NOT be stored in a client global store. The header Search control MUST NOT be what performs this selection.
+Selecting a destination, hub, or ambiguous candidate MUST write `?destination=<destination id>` into the URL (replace or push) for home or the configured result path. Destination selection MUST NOT be stored in a client global store. The header Search control MUST NOT be what performs this selection. After selection, readiness/prepare and navigate to `/generate?destination=` MUST follow the existing contracts; HTTP 409 `destination_not_ready` on generate remains a readiness gate.
 
-#### Scenario: Select a search hit
+#### Scenario: Select a resolve hit
 
-- **WHEN** the visitor activates a destination row
-- **THEN** the home URL includes `?destination=` with that destination’s id
+- **WHEN** the visitor activates a destination row or hub chip
+- **THEN** the URL includes `?destination=` with that destination’s id
+
+#### Scenario: Hub selection uses existing pipeline
+
+- **WHEN** the visitor selects a suggested hub
+- **THEN** readiness, prepare, and generate use that hub id like any other city destination
 
 ### Requirement: Readiness is warn-and-allow after URL selection
 
@@ -116,7 +131,7 @@ Home MUST compose destinations UI only. It MUST NOT call the JSON gateway or own
 - **WHEN** home renders search and (when selected) readiness
 - **THEN** the page module does not call the JSON gateway or a server-state query hook directly
 
-#### Scenario: Header does not search
+#### Scenario: Header does not resolve
 
 - **WHEN** the header Search control is activated
-- **THEN** that activation alone does not request `/api/v1/destinations/search`
+- **THEN** that activation alone does not request `/api/v1/destinations/resolve`

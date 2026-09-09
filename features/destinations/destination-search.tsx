@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { SearchField } from "./search-field";
-import { SearchResults } from "./search-results";
-import { useDestinationSearch } from "./use-destination-search";
+import { ResolveResults } from "./resolve-results";
+import { useDestinationResolve } from "./use-destination-resolve";
 
 const RATE_LIMIT_DISABLE_MS = 2000;
 
@@ -16,7 +16,7 @@ export function DestinationSearch({
   resultPath = "/",
 }: DestinationSearchProps) {
   const [q, setQ] = useState("");
-  const search = useDestinationSearch(q);
+  const resolve = useDestinationResolve(q);
   const [rateLimited, setRateLimited] = useState(false);
 
   const onQueryChange = useCallback((value: string) => {
@@ -24,13 +24,13 @@ export function DestinationSearch({
   }, []);
 
   useEffect(() => {
-    if (!search.isRateLimited) {
+    if (!resolve.isRateLimited) {
       return;
     }
     setRateLimited(true);
     const id = window.setTimeout(() => setRateLimited(false), RATE_LIMIT_DISABLE_MS);
     return () => window.clearTimeout(id);
-  }, [search.isRateLimited]);
+  }, [resolve.isRateLimited]);
 
   return (
     <section
@@ -38,14 +38,14 @@ export function DestinationSearch({
       className="flex w-full max-w-xl flex-col gap-3"
     >
       <SearchField onQueryChange={onQueryChange} disabled={rateLimited} />
-      <SearchResults
-        enabled={search.enabled}
-        data={search.data}
-        isFetching={search.isFetching}
-        isError={search.isError}
+      <ResolveResults
+        enabled={resolve.enabled}
+        data={resolve.data}
+        isFetching={resolve.isFetching}
+        isError={resolve.isError}
         resultPath={resultPath}
         onRetry={() => {
-          void search.refetch();
+          void resolve.refetch();
         }}
       />
     </section>

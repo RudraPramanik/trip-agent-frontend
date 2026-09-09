@@ -1,0 +1,200 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import type {
+  DestinationOut,
+  DestinationResolveOut,
+} from "@/lib/api/destinations";
+import { MapPin } from "lucide-react";
+
+type ResolveResultsProps = {
+  enabled: boolean;
+  data: DestinationResolveOut | undefined;
+  isFetching: boolean;
+  isError: boolean;
+  onRetry: () => void;
+  /** Pathname that receives `?destination=` — home `/` or explore `/explore`. */
+  resultPath?: string;
+};
+
+function selectHref(resultPath: string, destinationId: string): string {
+  const path = resultPath.trim() || "/";
+  return `${path}?destination=${encodeURIComponent(destinationId)}`;
+}
+
+function DestinationRow({
+  destination,
+  resultPath,
+  hint,
+}: {
+  destination: DestinationOut;
+  resultPath: string;
+  hint?: string;
+}) {
+  const router = useRouter();
+
+  return (
+    <button
+      type="button"
+      className="flex w-full items-start gap-3 rounded-xl border bg-card px-3 py-3 text-left text-sm shadow-sm transition-colors hover:bg-muted/60"
+      onClick={() => {
+        router.replace(selectHref(resultPath, destination.id));
+      }}
+    >
+      <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+        <MapPin className="size-4" />
+      </span>
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="font-medium">{destination.display_name}</span>
+        {destination.country ? (
+          <span className="text-xs text-muted-foreground">
+            {destination.country}
+          </span>
+        ) : null}
+        {hint ? (
+          <span className="text-xs text-muted-foreground">{hint}</span>
+        ) : null}
+      </span>
+    </button>
+  );
+}
+
+function HubChips({
+  hubs,
+  resultPath,
+}: {
+  hubs: DestinationOut[];
+  resultPath: string;
+}) {
+  const router = useRouter();
+
+  return (
+    <ul className="flex flex-wrap gap-2">
+      {hubs.map((hub) => (
+        <li key={hub.id}>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-auto max-w-full rounded-full px-3 py-1.5 text-left whitespace-normal"
+            onClick={() => {
+              router.replace(selectHref(resultPath, hub.id));
+            }}
+          >
+            <span className="font-medium">{hub.display_name}</span>
+            {hub.country ? (
+              <span className="ml-1.5 font-normal text-muted-foreground">
+                {hub.country}
+              </span>
+            ) : null}
+          </Button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function ResolveResults({
+  enabled,
+  data,
+  isFetching,
+  isError,
+  onRetry,
+  resultPath = "/",
+}: ResolveResultsProps) {
+  if (!enabled) {
+    return null;
+  }
+
+  if (isError) {
+    return (
+      <div className="flex flex-col gap-2 text-sm">
+        <p className="text-muted-foreground">
+          Couldn’t resolve that place. Try again.
+        </p>
+        <Button type="button" size="sm" variant="outline" onClick={onRetry}>
+          Retry
+        </Button>
+      </div>
+    );
+  }
+
+  if (isFetching && data === undefined) {
+    return <p className="text-sm text-muted-foreground">Resolving…</p>;
+  }
+
+  if (!data) {
+    return null;
+  }
+
+  const path = resultPath.trim() || "/";
+  const message = data.message?.trim() || null;
+
+  if (data.kind === "destination") {
+    const destination = data.destination ?? null;
+    if (!destination) {
+      return (
+        <p className="text-sm text-muted-foreground">
+          {message ?? "No destinations match"}
+        </p>
+      );
+    }
+    return (
+      <div className="flex flex-col gap-2">
+        {message ? (
+          <p className="text-xs text-muted-foreground">{message}</p>
+        ) : null}
+        <ul className="flex flex-col gap-2">
+          <li>
+            <DestinationRow destination={destination} resultPath={path} />
+          </li>
+        </ul>
+      </div>
+    );
+  }
+
+  if (data.kind === "hubs") {
+    const hubs = data.hubs ?? [];
+    if (hubs.length === 0) {
+      return (
+        <p className="text-sm text-muted-foreground">
+          {message ?? "No hub cities found for that region"}
+        </p>
+      );
+    }
+    return (
+      <div className="flex flex-col gap-2">
+        <p className="text-sm text-muted-foreground">
+          {message ??
+            "That area is too large for one plan — pick a hub city to start from."}
+        </p>
+        <HubChips hubs={hubs} resultPath={path} />
+      </div>
+    );
+  }
+
+  const candidates = data.candidates ?? [];
+  if (candidates.length === 0) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        {message ?? "No destinations match"}
+      </p>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-sm text-muted-foreground">
+        {message ?? "Several places match — pick one."}
+      </p>
+      <ul className="flex flex-col gap-2">
+        {candidates.map((destination) => (
+          <li key={destination.id}>
+            <DestinationRow destination={destination} resultPath={path} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

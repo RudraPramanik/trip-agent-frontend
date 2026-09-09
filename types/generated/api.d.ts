@@ -116,6 +116,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/destinations/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Resolve Destination
+         * @description Search-first resolve: single destination, hub HITL, or ambiguous candidates.
+         */
+        get: operations["resolve_destination_api_v1_destinations_resolve_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/destinations/{destination_id}/readiness": {
         parameters: {
             query?: never;
@@ -412,6 +432,17 @@ export interface components {
             /** Message */
             message?: string | null;
         };
+        /** ApiResponse[DestinationResolveOut] */
+        ApiResponse_DestinationResolveOut_: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            data: components["schemas"]["DestinationResolveOut"];
+            /** Message */
+            message?: string | null;
+        };
         /** ApiResponse[PlaceOut] */
         ApiResponse_PlaceOut_: {
             /**
@@ -522,6 +553,26 @@ export interface components {
             enriched_pct: number;
             /** Indexed Pct */
             indexed_pct: number;
+            /** Message */
+            message?: string | null;
+        };
+        /**
+         * DestinationResolveOut
+         * @description Discriminated resolve result for search-first / hub HITL intake.
+         */
+        DestinationResolveOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "destination" | "hubs" | "ambiguous";
+            destination?: components["schemas"]["DestinationOut"] | null;
+            /** Hubs */
+            hubs?: components["schemas"]["DestinationOut"][];
+            /** Candidates */
+            candidates?: components["schemas"]["DestinationOut"][];
+            /** Query */
+            query: string;
             /** Message */
             message?: string | null;
         };
@@ -900,6 +951,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_list_DestinationOut__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_destination_api_v1_destinations_resolve_get: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_DestinationResolveOut_"];
                 };
             };
             /** @description Validation Error */

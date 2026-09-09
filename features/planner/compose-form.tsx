@@ -332,11 +332,12 @@ function ComposeForm({ destinationId }: ComposeFormProps) {
             </div>
 
             <details className="rounded-xl border bg-muted/30 px-3 py-2">
-              <summary className="cursor-pointer text-sm font-medium">
-                Advanced: base coordinates
+              <summary className="cursor-pointer text-sm font-medium text-muted-foreground">
+                Advanced: override base coordinates
               </summary>
               <p className="mt-1 text-xs text-muted-foreground">
-                Optional map pin for the planner. Leave blank if you are not sure.
+                Optional. Leave blank to use the selected destination’s
+                coordinates — a map pin is not required.
               </p>
               <div className="mt-3 grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
