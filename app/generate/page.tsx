@@ -25,6 +25,7 @@ export default async function GeneratePage({
 }) {
   const params = await searchParams;
   const destinationId = resolveDestinationId(params);
+  const placeLabel = firstQueryValue(params.place);
 
   return (
     <PageFrame width="narrow" className="gap-6 pb-16">
@@ -34,7 +35,7 @@ export default async function GeneratePage({
           Tell us the trip
         </h1>
       </div>
-      <PlannerCompose destinationId={destinationId} />
+      <PlannerCompose destinationId={destinationId} placeLabel={placeLabel} />
     </PageFrame>
   );
 }

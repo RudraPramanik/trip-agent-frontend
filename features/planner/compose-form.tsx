@@ -39,8 +39,6 @@ const composeSchema = z.object({
     message: "Describe your trip",
   }),
   days: z.string().optional(),
-  base_lat: z.string().optional(),
-  base_lng: z.string().optional(),
   accommodation_label: z.string().optional(),
 });
 
@@ -65,17 +63,28 @@ function toPlanRequest(
     destination_id: destinationId,
     raw_input: values.raw_input.trim(),
     days: emptyToNullNumber(values.days),
-    base_lat: emptyToNullNumber(values.base_lat),
-    base_lng: emptyToNullNumber(values.base_lng),
+    base_lat: null,
+    base_lng: null,
     accommodation_label: accommodation === "" ? null : accommodation,
   };
 }
 
+function homeReadinessHref(destinationId: string, placeLabel?: string): string {
+  const params = new URLSearchParams();
+  params.set("destination", destinationId);
+  const place = placeLabel?.trim();
+  if (place) {
+    params.set("place", place);
+  }
+  return `/?${params.toString()}`;
+}
+
 type ComposeFormProps = {
   destinationId: string;
+  placeLabel?: string;
 };
 
-function ComposeForm({ destinationId }: ComposeFormProps) {
+function ComposeForm({ destinationId, placeLabel }: ComposeFormProps) {
   const router = useRouter();
   const generate = usePlannerGenerate();
   const setNarrative = useNarrativeStore((state) => state.setNarrative);
@@ -93,8 +102,6 @@ function ComposeForm({ destinationId }: ComposeFormProps) {
     defaultValues: {
       raw_input: "",
       days: "",
-      base_lat: "",
-      base_lng: "",
       accommodation_label: "",
     },
     mode: "onSubmit",
@@ -181,6 +188,8 @@ function ComposeForm({ destinationId }: ComposeFormProps) {
       ? parseClarificationQuestion(generate.lastEvent.data)
       : "";
 
+  const destinationHeading = placeLabel?.trim() || "Selected place";
+
   return (
     <div className="flex w-full max-w-xl flex-col gap-4">
       {notReady ? (
@@ -191,14 +200,14 @@ function ComposeForm({ destinationId }: ComposeFormProps) {
           <p className="font-medium">Not enough places yet</p>
           <p className="mt-1">{notReady.message}</p>
           <p className="mt-1">
-            Prepare this place on home, then try generate again. This is not a
-            login problem.
+            Get places for this trip on home, then try generate again. This is
+            not a login problem.
           </p>
           <Link
-            href={`/?destination=${encodeURIComponent(destinationId)}`}
+            href={homeReadinessHref(destinationId, placeLabel)}
             className="mt-2 inline-block text-primary underline-offset-4 hover:underline"
           >
-            Back to readiness
+            Back to get places
           </Link>
         </section>
       ) : null}
@@ -262,12 +271,7 @@ function ComposeForm({ destinationId }: ComposeFormProps) {
       <Card>
         <CardHeader>
           <CardTitle className="font-heading text-xl">Compose your trip</CardTitle>
-          <CardDescription>
-            Destination{" "}
-            <span className="break-all font-mono text-xs">
-              {destinationId}
-            </span>
-          </CardDescription>
+          <CardDescription>{destinationHeading}</CardDescription>
         </CardHeader>
         <CardContent>
           <form
@@ -331,44 +335,6 @@ function ComposeForm({ destinationId }: ComposeFormProps) {
               </div>
             </div>
 
-            <details className="rounded-xl border bg-muted/30 px-3 py-2">
-              <summary className="cursor-pointer text-sm font-medium text-muted-foreground">
-                Advanced: override base coordinates
-              </summary>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Optional. Leave blank to use the selected destination’s
-                coordinates — a map pin is not required.
-              </p>
-              <div className="mt-3 grid grid-cols-2 gap-3">
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="base_lat" className="text-sm font-medium">
-                    Base lat
-                  </label>
-                  <Input
-                    id="base_lat"
-                    type="text"
-                    inputMode="decimal"
-                    className="h-10"
-                    disabled={submitDisabled}
-                    {...register("base_lat")}
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="base_lng" className="text-sm font-medium">
-                    Base lng
-                  </label>
-                  <Input
-                    id="base_lng"
-                    type="text"
-                    inputMode="decimal"
-                    className="h-10"
-                    disabled={submitDisabled}
-                    {...register("base_lng")}
-                  />
-                </div>
-              </div>
-            </details>
-
             <Button type="submit" className="h-10" disabled={submitDisabled}>
               {generate.isStreaming ? "Generating…" : "Generate"}
             </Button>
@@ -407,9 +373,13 @@ function HostMismatchWarning() {
 
 type PlannerComposeProps = {
   destinationId?: string;
+  placeLabel?: string;
 };
 
-export function PlannerCompose({ destinationId }: PlannerComposeProps) {
+export function PlannerCompose({
+  destinationId,
+  placeLabel,
+}: PlannerComposeProps) {
   const id = destinationId?.trim() ?? "";
 
   if (!id) {
@@ -436,7 +406,7 @@ export function PlannerCompose({ destinationId }: PlannerComposeProps) {
   return (
     <div className="flex w-full max-w-xl flex-col gap-3">
       <HostMismatchWarning />
-      <ComposeForm destinationId={id} />
+      <ComposeForm destinationId={id} placeLabel={placeLabel} />
     </div>
   );
 }

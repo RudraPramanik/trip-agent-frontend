@@ -11,7 +11,7 @@ export default async function ExploreRoutePage({
   const destinationId = Array.isArray(raw) ? raw[0] : raw;
 
   return (
-    <PageFrame className="gap-4 pb-16">
+    <PageFrame density="dense" className="gap-4 pb-8">
       <ExplorePage destinationId={destinationId} />
     </PageFrame>
   );

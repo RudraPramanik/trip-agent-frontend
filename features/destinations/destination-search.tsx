@@ -1,6 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { MapPin, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { SearchField } from "./search-field";
 import { ResolveResults } from "./resolve-results";
 import { useDestinationResolve } from "./use-destination-resolve";
@@ -10,18 +13,36 @@ const RATE_LIMIT_DISABLE_MS = 2000;
 type DestinationSearchProps = {
   /** Pathname that receives `?destination=` after a hit is selected. */
   resultPath?: string;
+  /**
+   * When set (home only), lock the field into a selected-place chip.
+   * Explore must omit this so search stays typeable.
+   */
+  selectedDestinationId?: string;
+  /** Display-only label from `?place=` — never the destination uuid. */
+  placeLabel?: string;
 };
 
 export function DestinationSearch({
   resultPath = "/",
+  selectedDestinationId,
+  placeLabel,
 }: DestinationSearchProps) {
+  const router = useRouter();
+  const selectedId = selectedDestinationId?.trim() ?? "";
+  const isSelected = Boolean(selectedId);
   const [q, setQ] = useState("");
-  const resolve = useDestinationResolve(q);
+  const resolve = useDestinationResolve(isSelected ? "" : q);
   const [rateLimited, setRateLimited] = useState(false);
 
   const onQueryChange = useCallback((value: string) => {
     setQ(value);
   }, []);
+
+  useEffect(() => {
+    if (isSelected) {
+      setQ("");
+    }
+  }, [isSelected, selectedId]);
 
   useEffect(() => {
     if (!resolve.isRateLimited) {
@@ -32,22 +53,55 @@ export function DestinationSearch({
     return () => window.clearTimeout(id);
   }, [resolve.isRateLimited]);
 
+  function handleClear() {
+    setQ("");
+    const path = resultPath.trim() || "/";
+    router.replace(path);
+  }
+
+  const chipLabel = placeLabel?.trim() || "Selected place";
+
   return (
     <section
       id="destination-search"
       className="flex w-full max-w-xl flex-col gap-3"
     >
-      <SearchField onQueryChange={onQueryChange} disabled={rateLimited} />
-      <ResolveResults
-        enabled={resolve.enabled}
-        data={resolve.data}
-        isFetching={resolve.isFetching}
-        isError={resolve.isError}
-        resultPath={resultPath}
-        onRetry={() => {
-          void resolve.refetch();
-        }}
-      />
+      {isSelected ? (
+        <div className="flex flex-col gap-2">
+          <p className="text-sm font-medium">Destination</p>
+          <div className="flex items-center gap-2 rounded-xl border bg-background px-3 py-2">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <MapPin className="size-4" />
+            </span>
+            <span className="min-w-0 flex-1 truncate text-sm font-medium">
+              {chipLabel}
+            </span>
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="ghost"
+              aria-label="Clear selected place"
+              onClick={handleClear}
+            >
+              <X className="size-4" />
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <SearchField onQueryChange={onQueryChange} disabled={rateLimited} />
+          <ResolveResults
+            enabled={resolve.enabled}
+            data={resolve.data}
+            isFetching={resolve.isFetching}
+            isError={resolve.isError}
+            resultPath={resultPath}
+            onRetry={() => {
+              void resolve.refetch();
+            }}
+          />
+        </>
+      )}
     </section>
   );
 }

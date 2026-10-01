@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardContent,
@@ -25,15 +24,26 @@ import {
 
 const RATE_LIMIT_DISABLE_MS = 2000;
 
-function formatPct(value: number): string {
-  return `${Math.round(value * 100)}%`;
-}
-
 type ReadinessCardProps = {
   destinationId?: string;
+  /** Display-only place label for generate URL — never sent to the API. */
+  placeLabel?: string;
 };
 
-export function ReadinessCard({ destinationId }: ReadinessCardProps) {
+function generateHref(destinationId: string, placeLabel?: string): string {
+  const params = new URLSearchParams();
+  params.set("destination", destinationId);
+  const place = placeLabel?.trim();
+  if (place) {
+    params.set("place", place);
+  }
+  return `/generate?${params.toString()}`;
+}
+
+export function ReadinessCard({
+  destinationId,
+  placeLabel,
+}: ReadinessCardProps) {
   const id = destinationId?.trim() ?? "";
   const [preparing, setPreparing] = useState(false);
   const [pollTimedOut, setPollTimedOut] = useState(false);
@@ -78,8 +88,7 @@ export function ReadinessCard({ destinationId }: ReadinessCardProps) {
         <CardHeader>
           <CardTitle>Destination not found</CardTitle>
           <CardDescription>
-            This destination id is missing or unknown. Search again and pick a
-            result.
+            This place is missing or unknown. Search again and pick a result.
           </CardDescription>
         </CardHeader>
       </Card>
@@ -90,7 +99,7 @@ export function ReadinessCard({ destinationId }: ReadinessCardProps) {
     return (
       <Card className="w-full max-w-xl">
         <CardHeader>
-          <CardTitle>Couldn’t load readiness</CardTitle>
+          <CardTitle>Couldn’t check this place</CardTitle>
           <CardDescription>Try again.</CardDescription>
         </CardHeader>
         <CardFooter>
@@ -112,7 +121,7 @@ export function ReadinessCard({ destinationId }: ReadinessCardProps) {
   if (readiness.isFetching && readiness.data === undefined) {
     return (
       <p className="w-full max-w-xl text-sm text-muted-foreground">
-        Checking readiness…
+        Checking places…
       </p>
     );
   }
@@ -121,15 +130,10 @@ export function ReadinessCard({ destinationId }: ReadinessCardProps) {
     return null;
   }
 
-  const { tier, score, place_count, enriched_pct, indexed_pct, message } =
-    readiness.data;
+  const { place_count } = readiness.data;
   const atFloor = place_count >= PLANNER_PLACE_FLOOR;
-  const warningClass =
-    tier === "sparse"
-      ? "rounded-md bg-amber-100 px-3 py-2 text-sm text-amber-950 dark:bg-amber-950/40 dark:text-amber-100"
-      : "text-sm text-muted-foreground";
 
-  async function handlePrepare() {
+  async function handleGetPlaces() {
     try {
       const result = await prepare.mutateAsync();
       if (result.status === "ready") {
@@ -151,43 +155,21 @@ export function ReadinessCard({ destinationId }: ReadinessCardProps) {
   return (
     <Card className="w-full max-w-xl">
       <CardHeader>
-        <div className="flex flex-wrap items-center gap-2">
-          <CardTitle>Ready to plan?</CardTitle>
-          <Badge variant={tier === "ready" ? "default" : "secondary"}>
-            {tier}
-          </Badge>
-        </div>
+        <CardTitle>Next step</CardTitle>
         <CardDescription>
-          {place_count} places in catalog · score {score}
+          {atFloor
+            ? "Places are ready — compose your trip."
+            : "Load nearby places before generating a trip."}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-          <dt className="text-muted-foreground">Enriched</dt>
-          <dd>{formatPct(enriched_pct)}</dd>
-          <dt className="text-muted-foreground">Indexed</dt>
-          <dd>{formatPct(indexed_pct)}</dd>
-        </dl>
-        {tier !== "ready" && message && atFloor ? (
-          <p className={warningClass}>{message}</p>
-        ) : null}
-        {!atFloor && !preparing && !pollTimedOut ? (
-          <p className="text-sm text-muted-foreground">
-            This place has few or no cataloged points yet. That’s expected for a
-            new search — prepare it to load nearby places. Generate stays off
-            until there are at least {PLANNER_PLACE_FLOOR}.
-          </p>
-        ) : null}
         {preparing ? (
-          <p className="text-sm text-muted-foreground">
-            Preparing this place. Nearby points can take a minute to appear —
-            the first empty update is normal.
-          </p>
+          <p className="text-sm text-muted-foreground">Finding places…</p>
         ) : null}
         {pollTimedOut && !atFloor ? (
           <p className="rounded-md bg-amber-100 px-3 py-2 text-sm text-amber-950 dark:bg-amber-950/40 dark:text-amber-100">
-            Not enough places yet to generate a trip. Try prepare again, or pick
-            another destination. This is not a login problem.
+            Not enough places yet to generate a trip. Try again, or pick another
+            destination. This is not a login problem.
           </p>
         ) : null}
       </CardContent>
@@ -195,23 +177,27 @@ export function ReadinessCard({ destinationId }: ReadinessCardProps) {
         {atFloor ? (
           <>
             <Link
-              href={`/generate?destination=${encodeURIComponent(id)}`}
+              href={generateHref(id, placeLabel)}
               className={cn(buttonVariants())}
             >
-              Generate
+              Generate trip
             </Link>
-            <p className="text-xs text-muted-foreground">Compose your trip next.</p>
+            <p className="text-xs text-muted-foreground">
+              Compose your trip next.
+            </p>
           </>
         ) : (
           <>
             <Button
               type="button"
               onClick={() => {
-                void handlePrepare();
+                void handleGetPlaces();
               }}
               disabled={preparing || prepare.isPending || prepareDisabled}
             >
-              {preparing || prepare.isPending ? "Preparing…" : "Prepare"}
+              {preparing || prepare.isPending
+                ? "Finding places…"
+                : "Get places for this trip"}
             </Button>
             <p className="text-xs text-muted-foreground">
               Loads nearby places for this destination. No login needed.

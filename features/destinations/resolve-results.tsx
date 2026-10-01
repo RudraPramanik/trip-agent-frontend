@@ -18,9 +18,15 @@ type ResolveResultsProps = {
   resultPath?: string;
 };
 
-function selectHref(resultPath: string, destinationId: string): string {
+function selectHref(resultPath: string, destination: DestinationOut): string {
   const path = resultPath.trim() || "/";
-  return `${path}?destination=${encodeURIComponent(destinationId)}`;
+  const params = new URLSearchParams();
+  params.set("destination", destination.id);
+  const place = destination.display_name.trim();
+  if (place) {
+    params.set("place", place);
+  }
+  return `${path}?${params.toString()}`;
 }
 
 function DestinationRow({
@@ -39,7 +45,7 @@ function DestinationRow({
       type="button"
       className="flex w-full items-start gap-3 rounded-xl border bg-card px-3 py-3 text-left text-sm shadow-sm transition-colors hover:bg-muted/60"
       onClick={() => {
-        router.replace(selectHref(resultPath, destination.id));
+        router.replace(selectHref(resultPath, destination));
       }}
     >
       <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
@@ -79,7 +85,7 @@ function HubChips({
             variant="outline"
             className="h-auto max-w-full rounded-full px-3 py-1.5 text-left whitespace-normal"
             onClick={() => {
-              router.replace(selectHref(resultPath, hub.id));
+              router.replace(selectHref(resultPath, hub));
             }}
           >
             <span className="font-medium">{hub.display_name}</span>

@@ -1,14 +1,22 @@
 import { DestinationSearch, ReadinessCard } from "@/features/destinations";
 import { PageFrame } from "@/components/layout";
 
+function firstQueryValue(
+  value: string | string[] | undefined,
+): string | undefined {
+  const raw = Array.isArray(value) ? value[0] : value;
+  const trimmed = raw?.trim();
+  return trimmed ? trimmed : undefined;
+}
+
 export default async function Home({
   searchParams,
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const params = await searchParams;
-  const raw = params.destination;
-  const destinationId = Array.isArray(raw) ? raw[0] : raw;
+  const destinationId = firstQueryValue(params.destination);
+  const placeLabel = firstQueryValue(params.place);
 
   return (
     <PageFrame className="gap-10 pb-16">
@@ -22,15 +30,18 @@ export default async function Home({
             Plan a trip that actually fits the place
           </h1>
           <p className="max-w-lg text-sm text-primary-foreground/85 sm:text-base">
-            Search a destination, prepare its places, then generate a day-by-day
-            itinerary. Guests can plan — no login wall.
+            Search a destination, get places when the catalog is short, then
+            generate a day-by-day itinerary. Guests can plan — no login wall.
           </p>
         </div>
         <div className="relative mt-8 max-w-xl rounded-2xl bg-background p-4 text-foreground shadow-lg sm:p-6">
-          <DestinationSearch />
+          <DestinationSearch
+            selectedDestinationId={destinationId}
+            placeLabel={placeLabel}
+          />
         </div>
       </section>
-      <ReadinessCard destinationId={destinationId} />
+      <ReadinessCard destinationId={destinationId} placeLabel={placeLabel} />
     </PageFrame>
   );
 }

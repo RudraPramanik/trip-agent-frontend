@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { usePlaces } from "@/features/places";
 import { matchesCategoryChip } from "@/components/category-art";
 import { FeedCard } from "./feed-card";
@@ -35,6 +36,58 @@ type LiveFeedProps = {
   destinationId: string;
   origin?: GeoOrigin;
 };
+
+function FeedSkeleton() {
+  return (
+    <div
+      className="columns-1 gap-3 sm:columns-2 lg:columns-3"
+      aria-hidden
+    >
+      {[0, 1, 2, 3, 4, 5].map((key) => (
+        <div key={key} className="mb-3 break-inside-avoid">
+          <Skeleton
+            className={
+              key % 3 === 0
+                ? "h-52 w-full rounded-2xl"
+                : key % 3 === 1
+                  ? "h-44 w-full rounded-2xl"
+                  : "h-60 w-full rounded-2xl"
+            }
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function CategoryChips({
+  chip,
+  onChange,
+}: {
+  chip: (typeof CHIPS)[number]["id"];
+  onChange: (id: (typeof CHIPS)[number]["id"]) => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {CHIPS.map((item) => (
+        <Badge
+          key={item.id}
+          variant={chip === item.id ? "default" : "outline"}
+          render={
+            <button
+              type="button"
+              onClick={() => {
+                onChange(item.id);
+              }}
+            />
+          }
+        >
+          {item.label}
+        </Badge>
+      ))}
+    </div>
+  );
+}
 
 export function LiveFeed({ destinationId, origin }: LiveFeedProps) {
   const places = usePlaces(destinationId);
@@ -87,29 +140,18 @@ export function LiveFeed({ destinationId, origin }: LiveFeedProps) {
   }
 
   if (places.isPending && places.data === undefined) {
-    return <p className="text-sm text-muted-foreground">Loading places…</p>;
+    return (
+      <div className="flex flex-col gap-4">
+        <CategoryChips chip={chip} onChange={setChip} />
+        <FeedSkeleton />
+        <span className="sr-only">Loading places</span>
+      </div>
+    );
   }
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap gap-1.5">
-        {CHIPS.map((item) => (
-          <Badge
-            key={item.id}
-            variant={chip === item.id ? "default" : "outline"}
-            render={
-              <button
-                type="button"
-                onClick={() => {
-                  setChip(item.id);
-                }}
-              />
-            }
-          >
-            {item.label}
-          </Badge>
-        ))}
-      </div>
+      <CategoryChips chip={chip} onChange={setChip} />
       {places.items.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           No places in the catalog for this destination.

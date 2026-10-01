@@ -100,21 +100,22 @@ Primary home/explore intake uses **resolve** (`GET /destinations/resolve?q=`), n
 ## UI shell
 
 - `providers/app-providers.tsx` — QueryClient + Sonner
-- `components/layout/` — `SiteShell` (sticky header slot) + `PageFrame` (content width)
+- `components/layout/` — `SiteShell` (sticky header + phone bottom nav + safe-area content padding) + `PageFrame` (`density` default|dense, content width)
+- `components/layout/bottom-nav.tsx` — Plan `/`, Explore `/explore`, Trips `/trips`; visible below `md`; guest-enabled; fetch-free (links only)
 - `app/layout.tsx` — `AppProviders` → `SiteShell` + `SessionHeader` → `{children}`; **no** required-auth wrapper
 - `session-header.tsx` — brand, Search (`Link` to `/#destination-search`), Explore (`/explore`), Trips (`/trips`), chip, Login/Logout. Fetch-free of destinations/places/trips/planner HTTP; Search is not a typeahead
 - `app/page.tsx` — home hero + destinations barrel only
-- `app/explore/page.tsx` — Server Component; mounts explore barrel only
-- Travel tokens in `app/globals.css` (warm paper + forest primary). Display font: Fraunces via `--font-display`
+- `app/explore/page.tsx` — Server Component; dense `PageFrame`; mounts explore barrel only
+- Travel tokens in `app/globals.css` (warm paper + forest primary). Display font: Fraunces via `--font-display`. Feed tile enter animation: `.animate-feed-tile`
 
 ## Explore Nearby
 
-Frontend-only discovery at `/explore`. Guest-unblocked. **No nearby/radius HTTP.**
+Frontend-only discovery at `/explore`. Guest-unblocked. **No nearby/radius HTTP.** Immersive feed-first layout (`explore-feed-immersion`).
 
-- `features/explore/` — `ExplorePage`, live feed via places **barrel** (`usePlaces`), preview mock (`preview:` ids), geolocation only after “Use my location”
-- Live: `?destination=` → `GET /api/v1/places?destination_id=` (existing catalog). Category chips filter `PlaceOut.category`. CTA uses real `destination_id` to home/generate. No day-edit from explore
-- Preview: GPS without destination → labeled **Preview** cards; CTA is `Link` to `/`; mock ids never sent as Wandr UUIDs. Denied/unavailable → dedicated panel + destination search still available
-- Photos: category gradient illustrations with honest copy (not venue photography). `PlaceOut.summary` as text, not HTML
+- `features/explore/` — sticky location chrome; empty state keeps search + GPS; with feed, search/GPS behind **Change place** sheet; live via places **barrel** (`usePlaces`); preview mock (`preview:` ids); geolocation only after “Use my location”
+- Live: `?destination=` → `GET /api/v1/places?destination_id=` (existing catalog). Category chips filter `PlaceOut.category`. Media-first tiles open a detail sheet; Plan/Generate CTAs use real `destination_id`. No day-edit from explore
+- Preview: GPS without destination → labeled **Preview** cards; sheet CTA is `Link` to `/`; mock ids never sent as Wandr UUIDs. Denied/unavailable → dedicated panel + destination search still available
+- Photos: varied category gradient illustrations; honesty via `alt` / sheet line (not stamped on every tile face). `PlaceOut.summary` as text, not HTML. Masonry skeletons while places load
 - MUST NOT import `lib/api/places` or `lib/api/destinations` from explore; compose barrels only
 
 ## Feature folders

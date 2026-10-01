@@ -55,8 +55,8 @@ export function PreviewFeed({ origin }: PreviewFeedProps) {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">
-        Preview nearby cards. These are not live catalog places — pick a
-        destination above to load the real feed.
+        Preview nearby cards — not live catalog places. Change place to load a
+        real destination feed.
       </p>
       <div className="flex flex-wrap gap-1.5">
         {CHIPS.map((item) => (
