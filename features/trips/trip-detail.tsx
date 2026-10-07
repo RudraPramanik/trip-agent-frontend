@@ -57,11 +57,16 @@ export function TripDetail({ trip }: TripDetailProps) {
 
   return (
     <section className="flex w-full flex-col gap-6">
-      <header className="space-y-3">
+      <header className="space-y-3 border-b border-border/60 pb-5">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="font-heading text-3xl font-semibold tracking-tight">
-            Itinerary
-          </h1>
+          <div className="min-w-0 space-y-1">
+            <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+              Trip
+            </p>
+            <h1 className="font-heading text-3xl font-semibold tracking-tight">
+              Itinerary
+            </h1>
+          </div>
           <Badge variant="secondary">{trip.status}</Badge>
         </div>
         <p className="text-sm text-muted-foreground">
@@ -99,9 +104,9 @@ export function TripDetail({ trip }: TripDetailProps) {
             return (
               <section
                 key={dayNumber}
-                className="relative space-y-3 border-l-2 border-primary/20 pl-5"
+                className="relative space-y-3 border-l-2 border-primary/25 pl-5"
               >
-                <span className="absolute top-1.5 -left-[7px] size-3 rounded-full bg-primary" />
+                <span className="absolute top-1.5 -left-[7px] size-3 rounded-full bg-primary ring-4 ring-background" />
                 <h2 className="font-heading text-lg font-semibold tracking-tight">
                   Day {dayNumber}
                 </h2>
@@ -115,7 +120,7 @@ export function TripDetail({ trip }: TripDetailProps) {
                     {dayPlaces.map((place, index) => (
                       <li
                         key={place.id}
-                        className="rounded-xl border bg-card p-3 text-sm shadow-sm"
+                        className="rounded-xl border border-border/80 bg-card p-3.5 text-sm shadow-sm"
                       >
                         <p className="font-medium">
                           {index + 1}. {place.name?.trim() || "Stop"}

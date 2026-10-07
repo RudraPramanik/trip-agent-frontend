@@ -49,7 +49,7 @@ export function ExplorePage({ destinationId }: ExplorePageProps) {
     <div className="flex flex-col gap-4 pb-4">
       <div className="sticky top-[3.25rem] z-30 -mx-4 border-b border-border/60 bg-background/90 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="min-w-0">
+          <div className="min-w-0 space-y-1">
             <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
               Explore
             </p>

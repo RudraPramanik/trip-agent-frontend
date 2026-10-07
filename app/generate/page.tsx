@@ -28,12 +28,17 @@ export default async function GeneratePage({
   const placeLabel = firstQueryValue(params.place);
 
   return (
-    <PageFrame width="narrow" className="gap-6 pb-16">
-      <div>
-        <p className="text-sm font-medium text-muted-foreground">Compose</p>
-        <h1 className="font-heading text-3xl font-semibold tracking-tight">
+    <PageFrame width="narrow" className="gap-8 pb-16">
+      <div className="animate-stage-rise space-y-2">
+        <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+          Compose
+        </p>
+        <h1 className="font-heading text-3xl font-semibold tracking-tight sm:text-4xl">
           Tell us the trip
         </h1>
+        <p className="max-w-md text-sm text-muted-foreground">
+          A short brief is enough — days and stay are optional.
+        </p>
       </div>
       <PlannerCompose destinationId={destinationId} placeLabel={placeLabel} />
     </PageFrame>

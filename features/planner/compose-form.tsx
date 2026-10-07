@@ -10,13 +10,6 @@ import type { components } from "@/types/generated/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { apiHostnameMismatchesPage } from "@/lib/config";
 import {
   parseClarificationQuestion,
@@ -191,17 +184,19 @@ function ComposeForm({ destinationId, placeLabel }: ComposeFormProps) {
   const destinationHeading = placeLabel?.trim() || "Selected place";
 
   return (
-    <div className="flex w-full max-w-xl flex-col gap-4">
+    <div className="flex w-full max-w-xl flex-col gap-5">
       {notReady ? (
         <section
-          className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100"
+          className="rounded-xl border border-amber-200/80 bg-amber-50/90 p-3.5 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100"
           role="alert"
         >
           <p className="font-medium">Not enough places yet</p>
-          <p className="mt-1">{notReady.message}</p>
+          <p className="mt-1 text-amber-950/80 dark:text-amber-100/80">
+            {notReady.message}
+          </p>
           <p className="mt-1">
-            Get places for this trip on home, then try generate again. This is
-            not a login problem.
+            Get places for this trip on home, then try again. This is not a login
+            problem.
           </p>
           <Link
             href={homeReadinessHref(destinationId, placeLabel)}
@@ -214,7 +209,7 @@ function ComposeForm({ destinationId, placeLabel }: ComposeFormProps) {
 
       {genericError ? (
         <section
-          className="rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm"
+          className="rounded-xl border border-destructive/30 bg-destructive/5 p-3.5 text-sm"
           role="alert"
         >
           <p className="font-medium">Couldn&apos;t start generate</p>
@@ -224,7 +219,7 @@ function ComposeForm({ destinationId, placeLabel }: ComposeFormProps) {
 
       {streamError ? (
         <section
-          className="rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm"
+          className="rounded-xl border border-destructive/30 bg-destructive/5 p-3.5 text-sm"
           role="alert"
         >
           <p className="font-medium">Generation failed</p>
@@ -234,19 +229,19 @@ function ComposeForm({ destinationId, placeLabel }: ComposeFormProps) {
 
       {missingTripId ? (
         <section
-          className="rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm"
+          className="rounded-xl border border-destructive/30 bg-destructive/5 p-3.5 text-sm"
           role="alert"
         >
-          <p className="font-medium">No trip id</p>
+          <p className="font-medium">Trip not created</p>
           <p className="mt-1 text-muted-foreground">
-            The planner finished without a trip id. Try generating again.
+            The planner finished without a trip. Try generating again.
           </p>
         </section>
       ) : null}
 
       {generate.isStreaming ? (
-        <section className="flex items-center justify-between gap-3 rounded-2xl border bg-card p-4 text-sm shadow-sm">
-          <p>Generating…</p>
+        <section className="flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-card p-3.5 text-sm shadow-sm">
+          <p className="text-muted-foreground">Building your trip…</p>
           <Button type="button" size="sm" variant="outline" onClick={generate.cancel}>
             Cancel
           </Button>
@@ -268,79 +263,81 @@ function ComposeForm({ destinationId, placeLabel }: ComposeFormProps) {
         />
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="font-heading text-xl">Compose your trip</CardTitle>
-          <CardDescription>{destinationHeading}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form
-            className="flex flex-col gap-4"
-            method="post"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void handleSubmit(onSubmit)(event);
-            }}
-            noValidate
-          >
-            <input type="hidden" name="destination_id" value={destinationId} readOnly />
+      <section className="rounded-2xl border border-border/80 bg-card p-5 shadow-sm sm:p-6">
+        <div className="mb-5 space-y-1">
+          <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+            Destination
+          </p>
+          <p className="font-heading text-xl font-semibold tracking-tight">
+            {destinationHeading}
+          </p>
+        </div>
+        <form
+          className="flex flex-col gap-5"
+          method="post"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void handleSubmit(onSubmit)(event);
+          }}
+          noValidate
+        >
+          <input type="hidden" name="destination_id" value={destinationId} readOnly />
 
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="raw_input" className="text-sm font-medium">
+              What kind of trip?
+            </label>
+            <Textarea
+              id="raw_input"
+              rows={6}
+              className="min-h-32 text-base leading-relaxed"
+              placeholder="A few days in the hills, food and walking…"
+              disabled={submitDisabled}
+              {...register("raw_input")}
+            />
+            {errors.raw_input ? (
+              <p className="text-xs text-destructive" role="alert">
+                {errors.raw_input.message}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="raw_input" className="text-sm font-medium">
-                What kind of trip?
+              <label htmlFor="days" className="text-sm font-medium">
+                Days{" "}
+                <span className="font-normal text-muted-foreground">(optional)</span>
               </label>
-              <Textarea
-                id="raw_input"
-                rows={5}
-                className="min-h-28 text-base"
-                placeholder="A few days in the hills, food and walking…"
+              <Input
+                id="days"
+                type="text"
+                inputMode="numeric"
+                className="h-10"
                 disabled={submitDisabled}
-                {...register("raw_input")}
+                {...register("days")}
               />
-              {errors.raw_input ? (
-                <p className="text-xs text-destructive" role="alert">
-                  {errors.raw_input.message}
-                </p>
-              ) : null}
             </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="days" className="text-sm font-medium">
-                  Days{" "}
-                  <span className="font-normal text-muted-foreground">(optional)</span>
-                </label>
-                <Input
-                  id="days"
-                  type="text"
-                  inputMode="numeric"
-                  className="h-10"
-                  disabled={submitDisabled}
-                  {...register("days")}
-                />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="accommodation_label" className="text-sm font-medium">
-                  Stay{" "}
-                  <span className="font-normal text-muted-foreground">(optional)</span>
-                </label>
-                <Input
-                  id="accommodation_label"
-                  type="text"
-                  className="h-10"
-                  placeholder="Hotel or neighborhood"
-                  disabled={submitDisabled}
-                  {...register("accommodation_label")}
-                />
-              </div>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="accommodation_label" className="text-sm font-medium">
+                Stay{" "}
+                <span className="font-normal text-muted-foreground">(optional)</span>
+              </label>
+              <Input
+                id="accommodation_label"
+                type="text"
+                className="h-10"
+                placeholder="Hotel or neighborhood"
+                disabled={submitDisabled}
+                {...register("accommodation_label")}
+              />
             </div>
+          </div>
 
-            <Button type="submit" className="h-10" disabled={submitDisabled}>
-              {generate.isStreaming ? "Generating…" : "Generate"}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+          <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={submitDisabled}>
+            {generate.isStreaming ? "Generating…" : "Generate trip"}
+          </Button>
+        </form>
+      </section>
     </div>
   );
 }
@@ -358,14 +355,12 @@ function HostMismatchWarning() {
 
   return (
     <section
-      className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100"
+      className="rounded-lg border border-border/70 bg-muted/50 px-3 py-2 text-xs text-muted-foreground"
       role="status"
     >
-      <p className="font-medium">App and API hosts differ</p>
-      <p className="mt-1">
-        {
-          "Guest generate cookies may not apply to GET /trips/{id}. Open the app and the API on the same host (localhost with localhost, or 127.0.0.1 with 127.0.0.1). This is not a missing frontend LLM key."
-        }
+      <p>
+        App and API hosts differ — open both on the same host (localhost or
+        127.0.0.1) so guest trips stay reachable after generate.
       </p>
     </section>
   );
@@ -386,19 +381,20 @@ export function PlannerCompose({
     return (
       <div className="flex w-full max-w-xl flex-col gap-3">
         <HostMismatchWarning />
-        <Card>
-          <CardHeader>
-            <CardTitle>Pick a destination first</CardTitle>
-            <CardDescription>
-              Search on home and choose a place, then come back to compose.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Link href="/" className="text-primary underline-offset-4 hover:underline">
-              Back to search
-            </Link>
-          </CardContent>
-        </Card>
+        <section className="rounded-2xl border border-border/80 bg-card p-5 shadow-sm">
+          <h2 className="font-heading text-xl font-semibold tracking-tight">
+            Pick a destination first
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Search on home and choose a place, then come back to compose.
+          </p>
+          <Link
+            href="/"
+            className="mt-3 inline-block text-sm text-primary underline-offset-4 hover:underline"
+          >
+            Back to search
+          </Link>
+        </section>
       </div>
     );
   }

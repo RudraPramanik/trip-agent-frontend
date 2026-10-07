@@ -28,6 +28,8 @@ type ReadinessCardProps = {
   destinationId?: string;
   /** Display-only place label for generate URL — never sent to the API. */
   placeLabel?: string;
+  /** Compact next-action surface inside the home plan stage. */
+  variant?: "default" | "stage";
 };
 
 function generateHref(destinationId: string, placeLabel?: string): string {
@@ -43,6 +45,7 @@ function generateHref(destinationId: string, placeLabel?: string): string {
 export function ReadinessCard({
   destinationId,
   placeLabel,
+  variant = "default",
 }: ReadinessCardProps) {
   const id = destinationId?.trim() ?? "";
   const [preparing, setPreparing] = useState(false);
@@ -50,6 +53,7 @@ export function ReadinessCard({
   const [prepareDisabled, setPrepareDisabled] = useState(false);
   const readiness = useDestinationReadiness(id, { poll: preparing });
   const prepare = useDestinationPrepare(id);
+  const isStage = variant === "stage";
 
   useEffect(() => {
     setPreparing(false);
@@ -84,37 +88,53 @@ export function ReadinessCard({
 
   if (readiness.isNotFound) {
     return (
-      <Card className="w-full max-w-xl" role="alert">
-        <CardHeader>
-          <CardTitle>Destination not found</CardTitle>
-          <CardDescription>
-            This place is missing or unknown. Search again and pick a result.
-          </CardDescription>
-        </CardHeader>
-      </Card>
+      <div
+        className={cn(
+          "w-full max-w-xl",
+          isStage
+            ? "rounded-xl border border-destructive/25 bg-destructive/5 px-3 py-3 text-sm"
+            : undefined,
+        )}
+        role="alert"
+      >
+        {isStage ? (
+          <>
+            <p className="font-medium">Destination not found</p>
+            <p className="mt-1 text-muted-foreground">
+              Search again and pick a result.
+            </p>
+          </>
+        ) : (
+          <Card>
+            <CardHeader>
+              <CardTitle>Destination not found</CardTitle>
+              <CardDescription>
+                This place is missing or unknown. Search again and pick a result.
+              </CardDescription>
+            </CardHeader>
+          </Card>
+        )}
+      </div>
     );
   }
 
   if (readiness.isError && readiness.data === undefined) {
     return (
-      <Card className="w-full max-w-xl">
-        <CardHeader>
-          <CardTitle>Couldn’t check this place</CardTitle>
-          <CardDescription>Try again.</CardDescription>
-        </CardHeader>
-        <CardFooter>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              void readiness.refetch();
-            }}
-          >
-            Retry
-          </Button>
-        </CardFooter>
-      </Card>
+      <div className="flex w-full max-w-xl flex-col gap-2">
+        <p className="text-sm font-medium">Couldn’t check this place</p>
+        <p className="text-sm text-muted-foreground">Try again.</p>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="w-fit"
+          onClick={() => {
+            void readiness.refetch();
+          }}
+        >
+          Retry
+        </Button>
+      </div>
     );
   }
 
@@ -152,10 +172,65 @@ export function ReadinessCard({
     }
   }
 
+  const statusLine = preparing ? (
+    <p className="text-sm text-muted-foreground">Finding places…</p>
+  ) : null;
+
+  const timeoutLine =
+    pollTimedOut && !atFloor ? (
+      <p className="rounded-md bg-amber-100 px-3 py-2 text-sm text-amber-950 dark:bg-amber-950/40 dark:text-amber-100">
+        Not enough places yet to generate a trip. Try again, or pick another
+        destination. This is not a login problem.
+      </p>
+    ) : null;
+
+  const action = atFloor ? (
+    <div className="flex flex-col gap-1.5">
+      <Link
+        href={generateHref(id, placeLabel)}
+        className={cn(buttonVariants({ size: "lg" }), "w-full")}
+      >
+        Generate trip
+      </Link>
+      <p className="text-xs text-muted-foreground">
+        Places are ready — describe your trip next.
+      </p>
+    </div>
+  ) : (
+    <div className="flex flex-col gap-1.5">
+      <Button
+        type="button"
+        size="lg"
+        className="w-full"
+        onClick={() => {
+          void handleGetPlaces();
+        }}
+        disabled={preparing || prepare.isPending || prepareDisabled}
+      >
+        {preparing || prepare.isPending
+          ? "Finding places…"
+          : "Get places for this trip"}
+      </Button>
+      <p className="text-xs text-muted-foreground">
+        Loads nearby places for this destination. No login needed.
+      </p>
+    </div>
+  );
+
+  if (isStage) {
+    return (
+      <div className="flex w-full max-w-xl flex-col gap-3 border-t border-border/70 pt-4">
+        {statusLine}
+        {timeoutLine}
+        {action}
+      </div>
+    );
+  }
+
   return (
     <Card className="w-full max-w-xl">
       <CardHeader>
-        <CardTitle>Next step</CardTitle>
+        <CardTitle className="font-heading text-xl">Next step</CardTitle>
         <CardDescription>
           {atFloor
             ? "Places are ready — compose your trip."
@@ -163,47 +238,11 @@ export function ReadinessCard({
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        {preparing ? (
-          <p className="text-sm text-muted-foreground">Finding places…</p>
-        ) : null}
-        {pollTimedOut && !atFloor ? (
-          <p className="rounded-md bg-amber-100 px-3 py-2 text-sm text-amber-950 dark:bg-amber-950/40 dark:text-amber-100">
-            Not enough places yet to generate a trip. Try again, or pick another
-            destination. This is not a login problem.
-          </p>
-        ) : null}
+        {statusLine}
+        {timeoutLine}
       </CardContent>
       <CardFooter className="flex flex-col items-stretch gap-1.5">
-        {atFloor ? (
-          <>
-            <Link
-              href={generateHref(id, placeLabel)}
-              className={cn(buttonVariants())}
-            >
-              Generate trip
-            </Link>
-            <p className="text-xs text-muted-foreground">
-              Compose your trip next.
-            </p>
-          </>
-        ) : (
-          <>
-            <Button
-              type="button"
-              onClick={() => {
-                void handleGetPlaces();
-              }}
-              disabled={preparing || prepare.isPending || prepareDisabled}
-            >
-              {preparing || prepare.isPending
-                ? "Finding places…"
-                : "Get places for this trip"}
-            </Button>
-            <p className="text-xs text-muted-foreground">
-              Loads nearby places for this destination. No login needed.
-            </p>
-          </>
-        )}
+        {action}
       </CardFooter>
     </Card>
   );

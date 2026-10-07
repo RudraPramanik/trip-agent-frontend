@@ -19,29 +19,46 @@ export default async function Home({
   const placeLabel = firstQueryValue(params.place);
 
   return (
-    <PageFrame className="gap-10 pb-16">
-      <section className="relative overflow-hidden rounded-3xl bg-primary px-6 py-12 text-primary-foreground sm:px-10 sm:py-16">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,oklch(1_0_0_/_0.18),transparent_55%)]" />
-        <div className="relative flex max-w-2xl flex-col gap-4">
-          <p className="text-sm font-medium tracking-wide text-primary-foreground/80">
-            Plan · Explore · Go
-          </p>
-          <h1 className="font-heading text-4xl leading-tight font-semibold tracking-tight sm:text-5xl">
-            Plan a trip that actually fits the place
-          </h1>
-          <p className="max-w-lg text-sm text-primary-foreground/85 sm:text-base">
-            Search a destination, get places when the catalog is short, then
-            generate a day-by-day itinerary. Guests can plan — no login wall.
-          </p>
-        </div>
-        <div className="relative mt-8 max-w-xl rounded-2xl bg-background p-4 text-foreground shadow-lg sm:p-6">
-          <DestinationSearch
-            selectedDestinationId={destinationId}
-            placeLabel={placeLabel}
-          />
+    <PageFrame width="full" density="dense" className="pb-16">
+      <section className="relative isolate min-h-[min(72vh,40rem)] overflow-hidden bg-primary text-primary-foreground">
+        <div
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_20%_0%,oklch(1_0_0_/_0.16),transparent_50%),radial-gradient(ellipse_at_90%_80%,oklch(0.55_0.08_200_/_0.45),transparent_55%),linear-gradient(165deg,oklch(0.32_0.06_210),oklch(0.42_0.08_195)_45%,oklch(0.28_0.05_220))]"
+          aria-hidden
+        />
+        <div
+          className="pointer-events-none absolute inset-0 opacity-[0.12] bg-[url('data:image/svg+xml,%3Csvg_xmlns=%22http://www.w3.org/2000/svg%22_width=%2260%22_height=%2260%22_viewBox=%220_0_60_60%22%3E%3Cg_fill=%22none%22_stroke=%22%23fff%22_stroke-width=%220.6%22%3E%3Cpath_d=%22M0_30h60M30_0v60%22/%3E%3C/g%3E%3C/svg%3E')]"
+          aria-hidden
+        />
+
+        <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
+          <div className="animate-stage-rise flex max-w-2xl flex-col gap-3">
+            <p className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
+              Wandr
+            </p>
+            <h1 className="font-heading text-3xl leading-tight font-semibold tracking-tight sm:text-5xl">
+              Plan a trip that fits the place
+            </h1>
+            <p className="max-w-lg text-sm text-primary-foreground/85 sm:text-base">
+              Search a destination, load places when needed, then compose a
+              day-by-day itinerary. Guests can plan — no login wall.
+            </p>
+          </div>
+
+          <div className="animate-stage-rise relative w-full max-w-xl rounded-2xl border border-white/15 bg-background/95 p-4 text-foreground shadow-xl backdrop-blur-sm sm:p-5 [animation-delay:60ms]">
+            <DestinationSearch
+              selectedDestinationId={destinationId}
+              placeLabel={placeLabel}
+            />
+            <div className="mt-4">
+              <ReadinessCard
+                destinationId={destinationId}
+                placeLabel={placeLabel}
+                variant="stage"
+              />
+            </div>
+          </div>
         </div>
       </section>
-      <ReadinessCard destinationId={destinationId} placeLabel={placeLabel} />
     </PageFrame>
   );
 }

@@ -68,9 +68,11 @@ export function DestinationSearch({
     >
       {isSelected ? (
         <div className="flex flex-col gap-2">
-          <p className="text-sm font-medium">Destination</p>
-          <div className="flex items-center gap-2 rounded-xl border bg-background px-3 py-2">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+            Destination
+          </p>
+          <div className="flex items-center gap-2 rounded-xl border border-border/80 bg-card px-3 py-2.5 shadow-sm">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <MapPin className="size-4" />
             </span>
             <span className="min-w-0 flex-1 truncate text-sm font-medium">

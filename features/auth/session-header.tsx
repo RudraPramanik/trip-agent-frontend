@@ -11,7 +11,7 @@ import { useAuthMe } from "./use-auth-me";
 import { useLogout } from "./use-logout";
 
 const navLinkClass =
-  "rounded-md px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground";
+  "rounded-md px-2.5 py-1.5 text-sm text-muted-foreground/90 transition-colors hover:bg-muted/80 hover:text-foreground";
 
 export function SessionHeader() {
   const { is_guest } = useAuthMe();
@@ -24,15 +24,15 @@ export function SessionHeader() {
   }, []);
 
   return (
-    <header className="border-b border-border/80 bg-background/80 backdrop-blur-md">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-3 sm:px-6 lg:px-8">
+    <header className="border-b border-border/60 bg-background/85 backdrop-blur-md">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
         <Link
           href="/"
-          className="font-heading text-lg font-semibold tracking-tight"
+          className="font-heading text-xl font-semibold tracking-tight text-foreground sm:text-2xl"
         >
           Wandr
         </Link>
-        <nav className="flex flex-wrap items-center gap-0.5">
+        <nav className="flex flex-wrap items-center gap-0.5" aria-label="Primary">
           <Link
             href="/#destination-search"
             className={cn(
@@ -66,14 +66,21 @@ export function SessionHeader() {
             <>
               <SessionChip />
               {is_guest ? (
-                <Button type="button" size="sm" onClick={startGoogleLogin}>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="text-muted-foreground hover:text-foreground"
+                  onClick={startGoogleLogin}
+                >
                   Login
                 </Button>
               ) : (
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="ghost"
                   size="sm"
+                  className="text-muted-foreground hover:text-foreground"
                   disabled={logoutMutation.isPending}
                   onClick={() => logoutMutation.mutate()}
                 >
@@ -82,9 +89,7 @@ export function SessionHeader() {
               )}
             </>
           ) : (
-            <span className="text-sm text-muted-foreground">
-              Checking session…
-            </span>
+            <span className="text-xs text-muted-foreground">…</span>
           )}
         </div>
       </div>

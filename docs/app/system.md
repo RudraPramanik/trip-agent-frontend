@@ -1,8 +1,6 @@
 # Wandr FE — system (product UI + Explore Nearby)
 
-Snapshot after the `modern-product-ui-and-explore-nearby` apply. Product SSOT: [`docs/blueprint.md`](../blueprint.md). Visual SSOT: [`docs/feature_ui.md`](../feature_ui.md). Guardrails: [`AGENTS.md`](../../AGENTS.md). Wire: [`docs/frontendGuide.md`](../frontendGuide.md).
-
-This is not a second bible. Update it when a phase ships.
+Snapshot after `professional-plan-stage-ui` (builds on `modern-product-ui-and-explore-nearby` + `simplify-plan-intake`). Product SSOT: [`docs/blueprint.md`](../blueprint.md). Visual SSOT: [`docs/feature_ui.md`](../feature_ui.md). Guardrails: [`AGENTS.md`](../../AGENTS.md). Wire: [`docs/frontendGuide.md`](../frontendGuide.md).
 
 This is not a second bible. Update it when a phase ships.
 
@@ -95,7 +93,7 @@ Primary home/explore intake uses **resolve** (`GET /destinations/resolve?q=`), n
 - `features/destinations/resolve-results.tsx` — discriminated HITL UI; empty/error/retry; no invented ids
 - `features/destinations/use-destination-readiness.ts` — Query key `["destinations","readiness", id]`; optional poll ~2s while preparing; stop at `place_count >= 10` or ~120s
 - `features/destinations/use-destination-prepare.ts` — mutation `retry: false`; invalidate readiness on 200 `ready`
-- `features/destinations/readiness-card.tsx` — Generate `Link` to `/generate?destination=<id>` only when `place_count` meets the planner floor (default 10). Below the floor: Prepare CTA (no login wall). `sparse` with enough places still generates. Destinations does **not** import trips HTTP or planner SSE.
+- `features/destinations/readiness-card.tsx` — quiet place-count gate: **Get places for this trip** below floor (~10); **Generate trip** `Link` to `/generate?destination=<id>` (+ optional `?place=`) at floor. Home uses `variant="stage"` (single next-action strip, no tier/score/percent UI). Destinations does **not** import trips HTTP or planner SSE.
 
 ## UI shell
 
@@ -103,10 +101,12 @@ Primary home/explore intake uses **resolve** (`GET /destinations/resolve?q=`), n
 - `components/layout/` — `SiteShell` (sticky header + phone bottom nav + safe-area content padding) + `PageFrame` (`density` default|dense, content width)
 - `components/layout/bottom-nav.tsx` — Plan `/`, Explore `/explore`, Trips `/trips`; visible below `md`; guest-enabled; fetch-free (links only)
 - `app/layout.tsx` — `AppProviders` → `SiteShell` + `SessionHeader` → `{children}`; **no** required-auth wrapper
-- `session-header.tsx` — brand, Search (`Link` to `/#destination-search`), Explore (`/explore`), Trips (`/trips`), chip, Login/Logout. Fetch-free of destinations/places/trips/planner HTTP; Search is not a typeahead
-- `app/page.tsx` — home hero + destinations barrel only
+- `session-header.tsx` — brand-forward Wandr wordmark, Search (`Link` to `/#destination-search`), Explore (`/explore`), Trips (`/trips`), quiet guest chip, Login/Logout. Fetch-free of destinations/places/trips/planner HTTP; Search is not a typeahead
+- `app/page.tsx` — full-bleed **plan stage** (atmospheric plane + brand + floating search) mounts destinations barrel only; readiness next-action lives inside the stage panel
+- `app/generate/page.tsx` — compose **brief** continuation; mounts planner barrel only
 - `app/explore/page.tsx` — Server Component; dense `PageFrame`; mounts explore barrel only
-- Travel tokens in `app/globals.css` (warm paper + forest primary). Display font: Fraunces via `--font-display`. Feed tile enter animation: `.animate-feed-tile`
+- Travel tokens in `app/globals.css` (cool ink + deep teal light-first; amber reserved for warnings). Display font: Fraunces via `--font-display`. Motion: `.animate-feed-tile`, `.animate-stage-rise`
+- Progress panel uses journey language mapped to existing SSE events (no raw tool names as primary copy)
 
 ## Explore Nearby
 

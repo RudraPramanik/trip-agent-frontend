@@ -73,9 +73,14 @@ export function TripsList() {
   if (list.items.length === 0) {
     return (
       <section className="flex w-full max-w-lg flex-col gap-3">
-        <h1 className="font-heading text-3xl font-semibold tracking-tight">
-          My trips
-        </h1>
+        <div className="space-y-1">
+          <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+            Trips
+          </p>
+          <h1 className="font-heading text-3xl font-semibold tracking-tight">
+            My trips
+          </h1>
+        </div>
         <p className="text-sm text-muted-foreground">
           No trips yet. Generate one from a destination, then claim it after
           login if you started as a guest.
@@ -92,18 +97,26 @@ export function TripsList() {
 
   return (
     <section className="flex w-full flex-col gap-6">
-      <h1 className="font-heading text-3xl font-semibold tracking-tight">
-        My trips
-      </h1>
+      <div className="space-y-1">
+        <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+          Trips
+        </p>
+        <h1 className="font-heading text-3xl font-semibold tracking-tight">
+          My trips
+        </h1>
+      </div>
       <ul className="grid gap-3 sm:grid-cols-2">
         {list.items.map((trip) => (
           <li key={trip.id}>
-            <Card size="sm" className="h-full">
+            <Card
+              size="sm"
+              className="h-full border-border/80 shadow-sm transition-shadow hover:shadow-md"
+            >
               <CardHeader>
                 <CardTitle>
                   <Link
                     href={`/trips/${trip.id}`}
-                    className="hover:underline"
+                    className="font-heading hover:underline"
                   >
                     Trip · {trip.days} day{trip.days === 1 ? "" : "s"}
                   </Link>
