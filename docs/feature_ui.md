@@ -71,7 +71,7 @@ Sticky shell
 - **Light-first travel UI.** Warm paper background, deep forest/teal primary, terracotta/amber for sparse warnings (already used). Dark tokens may exist but are not the launch look.
 - **Type:** keep Geist for UI/body. Add one **display** family for hero/itinerary titles (e.g. a serif or distinctive geometric already loadable via `next/font`). Do not mix more than two families.
 - **Radius & elevation:** large cards (xl/2xl), soft shadows, photo overlays with scrims — not 1px zinc boxes stacked in `max-w-lg`.
-- **Motion:** short (150–250ms) opacity/transform on cards and sheets. No decorative Lottie. SSE progress may animate a stepper, not a raw log dump.
+- **Motion:** short (150–250ms) opacity/transform on cards and sheets. No decorative Lottie. SSE progress may animate a single typewriter status line, not a raw log dump or stepper checklist.
 - **Imagery honesty:** `PlaceOut` has **no image URL**. Cards use category illustrations or stock with alt text that does **not** claim to be a photo of that OSM venue. Failed image → gradient + Lucide icon. Never `dangerouslySetInnerHTML` for captions.
 
 ### 5.2 Primitives
@@ -128,7 +128,7 @@ Home page module still mounts destinations barrel only.
 - **Secondary (visible):** days, stay label.
 - **Advanced disclosure:** `base_lat` / `base_lng` (keep fields; hide GIS look from the default view).
 - Host-mismatch warning kept.
-- Streaming: journey **stepper** driven by existing events (`preferences_done`, `phase_changed`, `tool_*`, `validation_done`). Cache hit without `tool_*` is still OK. Cancel aborts fetch.
+- Streaming: single **typewriter status** driven by existing events (`preferences_done`, `phase_changed`, `tool_*`, `validation_done`); replace phrase on stage change (no event list). Cache hit without `tool_*` is still OK. Cancel aborts fetch.
 - 409 `destination_not_ready`: gate panel + back to home (not SSE).
 - `clarification_needed`: designed Q&A card; submit = **fresh** POST with original input + newline + answer.
 - After `itinerary_done`: navigate `/trips/{trip_id}` only when `trip_id` present. Option A narrative cache unchanged.

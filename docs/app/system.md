@@ -106,7 +106,7 @@ Primary home/explore intake uses **resolve** (`GET /destinations/resolve?q=`), n
 - `app/generate/page.tsx` — compose **brief** continuation; mounts planner barrel only
 - `app/explore/page.tsx` — Server Component; dense `PageFrame`; mounts explore barrel only
 - Travel tokens in `app/globals.css` (cool ink + deep teal light-first; amber reserved for warnings). Display font: Fraunces via `--font-display`. Motion: `.animate-feed-tile`, `.animate-stage-rise`
-- Progress panel uses journey language mapped to existing SSE events (no raw tool names as primary copy)
+- Progress panel: single streaming status line (word-by-word typewriter) mapped from existing SSE events; no stepper/event list; no raw tool names as primary copy
 
 ## Explore Nearby
 

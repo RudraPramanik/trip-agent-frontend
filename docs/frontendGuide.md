@@ -320,7 +320,7 @@ HTTP **409** `destination_not_ready` on generate means the place floor is unmet 
 
 Do **not** use the default ~20s JSON client timeout as a hang on prepare — prepare returns 202 quickly. Gate generate on `place_count` (and still handle 409). There is **no** `search_available` boolean on the readiness JSON — Qdrant availability is folded into scoring / `indexed_pct` server-side.
 
-This is **not** a multi-turn chat notebook as the primary shell. Progress UI should surface planner phases/tools; the durable artifact is the **trip**.
+This is **not** a multi-turn chat notebook as the primary shell. Progress UI surfaces planner phases/tools as a single streaming status line (FE typewriter on curated phrases mapped from SSE events—not chat tokens); the durable artifact is the **trip**.
 
 ---
 
