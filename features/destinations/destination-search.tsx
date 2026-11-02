@@ -20,12 +20,18 @@ type DestinationSearchProps = {
   selectedDestinationId?: string;
   /** Display-only label from `?place=` — never the destination uuid. */
   placeLabel?: string;
+  /**
+   * Home-only draft from `?q=`. Explore omits this so a stray `q` does not prefill.
+   * Applied only while no destination is selected.
+   */
+  draftQuery?: string;
 };
 
 export function DestinationSearch({
   resultPath = "/",
   selectedDestinationId,
   placeLabel,
+  draftQuery,
 }: DestinationSearchProps) {
   const router = useRouter();
   const selectedId = selectedDestinationId?.trim() ?? "";
@@ -91,7 +97,11 @@ export function DestinationSearch({
         </div>
       ) : (
         <>
-          <SearchField onQueryChange={onQueryChange} disabled={rateLimited} />
+          <SearchField
+            onQueryChange={onQueryChange}
+            disabled={rateLimited}
+            draftQuery={draftQuery?.trim() || undefined}
+          />
           <ResolveResults
             enabled={resolve.enabled}
             data={resolve.data}

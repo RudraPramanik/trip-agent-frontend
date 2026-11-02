@@ -1,4 +1,5 @@
 import { DestinationSearch, ReadinessCard } from "@/features/destinations";
+import { DiscoveryRails } from "@/features/home-discovery";
 import { PageFrame } from "@/components/layout";
 
 function firstQueryValue(
@@ -17,6 +18,7 @@ export default async function Home({
   const params = await searchParams;
   const destinationId = firstQueryValue(params.destination);
   const placeLabel = firstQueryValue(params.place);
+  const draftQuery = firstQueryValue(params.q);
 
   return (
     <PageFrame width="full" density="dense" className="pb-16">
@@ -48,6 +50,7 @@ export default async function Home({
             <DestinationSearch
               selectedDestinationId={destinationId}
               placeLabel={placeLabel}
+              draftQuery={draftQuery}
             />
             <div className="mt-4">
               <ReadinessCard
@@ -59,6 +62,7 @@ export default async function Home({
           </div>
         </div>
       </section>
+      <DiscoveryRails />
     </PageFrame>
   );
 }

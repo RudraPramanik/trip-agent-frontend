@@ -1,7 +1,7 @@
 "use client";
 
 import { useForm } from "react-hook-form";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Search } from "lucide-react";
@@ -16,15 +16,30 @@ type SearchValues = z.infer<typeof searchSchema>;
 type SearchFieldProps = {
   onQueryChange: (q: string) => void;
   disabled?: boolean;
+  /** Home draft from `?q=`. Applied when it changes; later keystrokes stay. */
+  draftQuery?: string;
 };
 
-export function SearchField({ onQueryChange, disabled }: SearchFieldProps) {
-  const { register, watch } = useForm<SearchValues>({
+export function SearchField({
+  onQueryChange,
+  disabled,
+  draftQuery,
+}: SearchFieldProps) {
+  const { register, watch, reset } = useForm<SearchValues>({
     resolver: zodResolver(searchSchema),
-    defaultValues: { q: "" },
+    defaultValues: { q: draftQuery ?? "" },
     mode: "onChange",
   });
   const q = watch("q");
+  const appliedDraft = useRef(draftQuery);
+
+  useEffect(() => {
+    if (draftQuery === appliedDraft.current) {
+      return;
+    }
+    appliedDraft.current = draftQuery;
+    reset({ q: draftQuery ?? "" });
+  }, [draftQuery, reset]);
 
   useEffect(() => {
     onQueryChange(q);

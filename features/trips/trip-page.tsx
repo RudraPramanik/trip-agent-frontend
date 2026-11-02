@@ -2,7 +2,12 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { PlacesPicker } from "@/features/places";
+import {
+  EAT_MAX_PAGES,
+  EAT_PAGE_SIZE,
+  FOOD_CATEGORIES,
+  PlacesPicker,
+} from "@/features/places";
 import { getMapStyleUrl } from "@/lib/config";
 import { useTrip } from "./use-trip";
 import { useTripGeojson } from "./use-trip-geojson";
@@ -78,9 +83,22 @@ export function TripPage({ tripId }: TripPageProps) {
         <TripDetail trip={trip.data} />
         <section className="flex w-full flex-col gap-3">
           <h2 className="font-heading text-lg font-semibold tracking-tight">
-            Places
+            Eat
           </h2>
-          <PlacesPicker destinationId={trip.data.destination_id} />
+          <PlacesPicker
+            destinationId={trip.data.destination_id}
+            categories={FOOD_CATEGORIES}
+            pageSize={EAT_PAGE_SIZE}
+            maxPages={EAT_MAX_PAGES}
+          />
+        </section>
+        <section className="flex w-full flex-col gap-3">
+          <h2 className="font-heading text-lg font-semibold tracking-tight">
+            Stay
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Stays are unavailable.
+          </p>
         </section>
       </div>
       {showMap && geojson.data ? (
