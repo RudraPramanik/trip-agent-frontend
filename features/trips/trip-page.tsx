@@ -9,10 +9,12 @@ import {
   PlacesPicker,
 } from "@/features/places";
 import { getMapStyleUrl } from "@/lib/config";
+import { StayBlock } from "./stay-block";
 import { useTrip } from "./use-trip";
 import { useTripGeojson } from "./use-trip-geojson";
 import { TripDetail } from "./trip-detail";
 import { TripForbidden } from "./trip-forbidden";
+import { roadCaptionNeeded } from "./trip-selection";
 import { TripMap } from "./trip-map";
 import { TripNotFound } from "./trip-not-found";
 
@@ -96,20 +98,24 @@ export function TripPage({ tripId }: TripPageProps) {
           <h2 className="font-heading text-lg font-semibold tracking-tight">
             Stay
           </h2>
-          <p className="text-sm text-muted-foreground">
-            Stays are unavailable.
-          </p>
+          <StayBlock tripId={id} />
         </section>
       </div>
       {showMap && geojson.data ? (
         <div className="order-2 min-w-0 lg:sticky lg:top-24">
           <TripMap
             geojson={geojson.data}
+            tripId={id}
             className="h-56 lg:h-[min(70vh,36rem)]"
             onCollapse={() => {
               setMapCollapsed(true);
             }}
           />
+          {roadCaptionNeeded(geojson.data.features) ? (
+            <p className="text-xs text-muted-foreground">
+              Road geometry isn’t available for this day. Stops are shown as points.
+            </p>
+          ) : null}
         </div>
       ) : null}
     </div>

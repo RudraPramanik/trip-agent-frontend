@@ -7,12 +7,17 @@ import type {
   DestinationResolveOut,
 } from "@/lib/api/destinations";
 import { MapPin } from "lucide-react";
+import {
+  uniqByDestinationId,
+  type ResolveFailureKind,
+} from "./resolve-helpers";
 
 type ResolveResultsProps = {
   enabled: boolean;
   data: DestinationResolveOut | undefined;
   isFetching: boolean;
   isError: boolean;
+  failureKind?: ResolveFailureKind | null;
   onRetry: () => void;
   /** Pathname that receives `?destination=` — home `/` or explore `/explore`. */
   resultPath?: string;
@@ -74,10 +79,11 @@ function HubChips({
   resultPath: string;
 }) {
   const router = useRouter();
+  const unique = uniqByDestinationId(hubs);
 
   return (
     <ul className="flex flex-wrap gap-2">
-      {hubs.map((hub) => (
+      {unique.map((hub) => (
         <li key={hub.id}>
           <Button
             type="button"
@@ -106,6 +112,7 @@ export function ResolveResults({
   data,
   isFetching,
   isError,
+  failureKind = null,
   onRetry,
   resultPath = "/",
 }: ResolveResultsProps) {
@@ -114,6 +121,20 @@ export function ResolveResults({
   }
 
   if (isError) {
+    if (failureKind === "rate_limited") {
+      return (
+        <p className="text-sm text-muted-foreground">
+          Too many searches. Wait a moment, then try a shorter query.
+        </p>
+      );
+    }
+    if (failureKind === "not_found") {
+      return (
+        <p className="text-sm text-muted-foreground">
+          No place matched that spelling. Edit the search and try again.
+        </p>
+      );
+    }
     return (
       <div className="flex flex-col gap-2 text-sm">
         <p className="text-muted-foreground">
@@ -161,7 +182,7 @@ export function ResolveResults({
   }
 
   if (data.kind === "hubs") {
-    const hubs = data.hubs ?? [];
+    const hubs = uniqByDestinationId(data.hubs ?? []);
     if (hubs.length === 0) {
       return (
         <p className="text-sm text-muted-foreground">
@@ -180,7 +201,7 @@ export function ResolveResults({
     );
   }
 
-  const candidates = data.candidates ?? [];
+  const candidates = uniqByDestinationId(data.candidates ?? []);
   if (candidates.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">

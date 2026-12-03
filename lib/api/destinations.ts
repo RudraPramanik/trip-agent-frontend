@@ -7,8 +7,11 @@ const READINESS_PATH =
   "/api/v1/destinations/{destination_id}/readiness" satisfies keyof paths;
 const PREPARE_PATH =
   "/api/v1/destinations/{destination_id}/prepare" satisfies keyof paths;
+const MEDIA_PATH =
+  "/api/v1/destinations/{destination_id}/media" satisfies keyof paths;
 
 export type DestinationOut = components["schemas"]["DestinationOut"];
+export type DestinationMediaOut = components["schemas"]["DestinationMediaOut"];
 export type DestinationResolveOut =
   components["schemas"]["DestinationResolveOut"];
 export type DestinationReadinessOut =
@@ -45,6 +48,18 @@ export function getDestinationReadiness(
     encodeURIComponent(destinationId),
   );
   return getJson<DestinationReadinessOut>(path, { signal, parse: "api" });
+}
+
+/** One credited area photo for a destination. Optional: empty `items` is a normal answer. */
+export function getDestinationMedia(
+  destinationId: string,
+  signal?: AbortSignal,
+): Promise<DestinationMediaOut> {
+  const path = MEDIA_PATH.replace(
+    "{destination_id}",
+    encodeURIComponent(destinationId),
+  );
+  return getJson<DestinationMediaOut>(path, { signal, parse: "api" });
 }
 
 export function prepareDestination(

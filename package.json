@@ -13,7 +13,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "gen:types": "node scripts/generate-api-types.mjs"
+    "gen:types": "node scripts/generate-api-types.mjs",
+    "check:location-contract": "node scripts/check-location-contract.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

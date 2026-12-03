@@ -145,9 +145,32 @@ export interface paths {
         };
         /**
          * Get Destination Readiness
-         * @description Readiness score for a destination (pure compute_readiness via service).
+         * @description Readiness score. Optional days defaults to 1. Response fields are unchanged.
          */
         get: operations["get_destination_readiness_api_v1_destinations__destination_id__readiness_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/destinations/{destination_id}/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Destination Media
+         * @description One credited photo of the destination's city or area (public, optional, fail-soft).
+         *
+         *     Empty `items` is a normal answer: no photo, media disabled, or not resolved yet.
+         *     A `pexels` source is a stock photo. Never on the generate path.
+         */
+        get: operations["get_destination_media_api_v1_destinations__destination_id__media_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -176,6 +199,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/locations/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Locations Search */
+        post: operations["locations_search_api_v1_locations_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/locations/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Locations Resolve */
+        post: operations["locations_resolve_api_v1_locations_resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/locations/search-area": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Locations Search Area */
+        post: operations["locations_search_area_api_v1_locations_search_area_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/places": {
         parameters: {
             query?: never;
@@ -188,6 +262,26 @@ export interface paths {
          * @description Paginated places for a destination. Unknown destination → 404.
          */
         get: operations["list_places_api_v1_places_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/places/{place_id}/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Place Media
+         * @description Credited media for one place. Empty when unresolved or flag off.
+         */
+        get: operations["get_place_media_api_v1_places__place_id__media_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -231,6 +325,26 @@ export interface paths {
          *     itinerary_done, yields exactly one enriched terminal frame.
          */
         post: operations["generate_plan_api_v1_planner_generate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planner/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Planner Run
+         * @description Owner read of one planner run. Missing is 404. Wrong owner is 403.
+         */
+        get: operations["get_planner_run_api_v1_planner_runs__run_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -387,6 +501,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trips/{trip_id}/stays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Trip Stays
+         * @description Suggested lodging near the trip base. Empty when LODGING_V1_ENABLED is false.
+         */
+        get: operations["get_trip_stays_api_v1_trips__trip_id__stays_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trips/{trip_id}/stays/{place_id}/base": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Stay As Base
+         * @description Confirm one lodging suggestion as the trip base and reoptimize routed days.
+         */
+        post: operations["confirm_stay_as_base_api_v1_trips__trip_id__stays__place_id__base_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trips/{trip_id}/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Trip Media
+         * @description Credited media for routed stops. Empty items when MEDIA_ENRICH_ENABLED is false.
+         */
+        get: operations["get_trip_media_api_v1_trips__trip_id__media_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -398,6 +572,8 @@ export interface components {
              * Format: uuid
              */
             place_id: string;
+            /** Expected Version */
+            expected_version?: number | null;
         };
         /** ApiResponse[AuthMeResponse] */
         ApiResponse_AuthMeResponse_: {
@@ -407,6 +583,17 @@ export interface components {
              */
             success: boolean;
             data: components["schemas"]["AuthMeResponse"];
+            /** Message */
+            message?: string | null;
+        };
+        /** ApiResponse[DestinationMediaOut] */
+        ApiResponse_DestinationMediaOut_: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            data: components["schemas"]["DestinationMediaOut"];
             /** Message */
             message?: string | null;
         };
@@ -443,6 +630,17 @@ export interface components {
             /** Message */
             message?: string | null;
         };
+        /** ApiResponse[LocationResolution] */
+        ApiResponse_LocationResolution_: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            data: components["schemas"]["LocationResolution"];
+            /** Message */
+            message?: string | null;
+        };
         /** ApiResponse[PlaceOut] */
         ApiResponse_PlaceOut_: {
             /**
@@ -454,6 +652,28 @@ export interface components {
             /** Message */
             message?: string | null;
         };
+        /** ApiResponse[PlannerRunOut] */
+        ApiResponse_PlannerRunOut_: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            data: components["schemas"]["PlannerRunOut"];
+            /** Message */
+            message?: string | null;
+        };
+        /** ApiResponse[SearchArea] */
+        ApiResponse_SearchArea_: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            data: components["schemas"]["SearchArea"];
+            /** Message */
+            message?: string | null;
+        };
         /** ApiResponse[TripOut] */
         ApiResponse_TripOut_: {
             /**
@@ -462,6 +682,17 @@ export interface components {
              */
             success: boolean;
             data: components["schemas"]["TripOut"];
+            /** Message */
+            message?: string | null;
+        };
+        /** ApiResponse[TripStaysOut] */
+        ApiResponse_TripStaysOut_: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            data: components["schemas"]["TripStaysOut"];
             /** Message */
             message?: string | null;
         };
@@ -477,6 +708,30 @@ export interface components {
             /** Message */
             message?: string | null;
         };
+        /** ApiResponse[list[PlaceMediaOut]] */
+        ApiResponse_list_PlaceMediaOut__: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            /** Data */
+            data: components["schemas"]["PlaceMediaOut"][];
+            /** Message */
+            message?: string | null;
+        };
+        /** ApiResponse[list[TripPlaceMediaOut]] */
+        ApiResponse_list_TripPlaceMediaOut__: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            /** Data */
+            data: components["schemas"]["TripPlaceMediaOut"][];
+            /** Message */
+            message?: string | null;
+        };
         /**
          * AuthMeResponse
          * @description Response for GET /auth/me — works for both guests and authenticated users.
@@ -489,6 +744,24 @@ export interface components {
             /** Session Id */
             session_id: string;
             user?: components["schemas"]["UserOut"] | null;
+        };
+        /** ConfirmStayBaseIn */
+        ConfirmStayBaseIn: {
+            /** Expected Version */
+            expected_version?: number | null;
+        };
+        /**
+         * DestinationMediaOut
+         * @description `GET /destinations/{id}/media`: at most one credited photo of the destination's area.
+         *
+         *     `area_name` names what the photo shows (the English label of the city or area), and is null
+         *     when there is no photo. An item whose `source` is `pexels` is a stock photo.
+         */
+        DestinationMediaOut: {
+            /** Area Name */
+            area_name?: string | null;
+            /** Items */
+            items?: components["schemas"]["PlaceMediaOut"][];
         };
         /** DestinationOut */
         DestinationOut: {
@@ -576,10 +849,116 @@ export interface components {
             /** Message */
             message?: string | null;
         };
+        /**
+         * DiscoveryAnchorIn
+         * @description Optional client selection. Server rebuilds the search area; never trusted as stored JSON.
+         */
+        DiscoveryAnchorIn: {
+            /** Canonical Name */
+            canonical_name: string;
+            /** Location Type */
+            location_type: string;
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "nominatim" | "catalog" | "user";
+            /** Query */
+            query?: string | null;
+            /** Provider Id */
+            provider_id?: string | null;
+        };
+        /**
+         * GeometryProvenance
+         * @enum {string}
+         */
+        GeometryProvenance: "osrm" | "haversine_estimate" | "none";
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** LocationQueryIn */
+        LocationQueryIn: {
+            /** Query */
+            query: string;
+        };
+        /** LocationResolution */
+        LocationResolution: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "resolved" | "ambiguous" | "not_found";
+            selected?: components["schemas"]["ResolvedLocation"] | null;
+            /** Candidates */
+            candidates?: components["schemas"]["ResolvedLocation"][];
+            /**
+             * Requires Confirmation
+             * @default false
+             */
+            requires_confirmation: boolean;
+            /** Reason */
+            reason?: string | null;
+        };
+        /** LocationResolveIn */
+        LocationResolveIn: {
+            /** Query */
+            query: string;
+            /** Provider */
+            provider?: ("nominatim" | "catalog" | "user") | null;
+            /** Provider Id */
+            provider_id?: string | null;
+        };
+        /** LocationSearchAreaIn */
+        LocationSearchAreaIn: {
+            anchor: components["schemas"]["ResolvedLocation"];
+            /** Radius Km */
+            radius_km?: number | null;
+            /** Polygon Geojson */
+            polygon_geojson?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * LocationType
+         * @enum {string}
+         */
+        LocationType: "country" | "region" | "city" | "neighborhood" | "landmark" | "poi" | "address" | "map_pin";
+        /** LodgingSuggestionOut */
+        LodgingSuggestionOut: {
+            /**
+             * Place Id
+             * Format: uuid
+             */
+            place_id: string;
+            /** Name */
+            name: string;
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+            /**
+             * Category
+             * @default lodging
+             */
+            category: string;
+            /** Distance To Base Km */
+            distance_to_base_km: number;
+            /**
+             * Price Status
+             * @default unknown
+             */
+            price_status: string;
+            /**
+             * Availability Status
+             * @default unknown
+             */
+            availability_status: string;
         };
         /** PaginatedResponse[PlaceOut] */
         PaginatedResponse_PlaceOut_: {
@@ -632,6 +1011,20 @@ export interface components {
              * @default false
              */
             has_prev: boolean;
+        };
+        /** PlaceMediaOut */
+        PlaceMediaOut: {
+            /** Url */
+            url: string;
+            /** Source */
+            source: string;
+            /** Attribution */
+            attribution: string;
+            /**
+             * Fetched At
+             * Format: date-time
+             */
+            fetched_at: string;
         };
         /** PlaceOut */
         PlaceOut: {
@@ -687,6 +1080,36 @@ export interface components {
             base_lng?: number | null;
             /** Accommodation Label */
             accommodation_label?: string | null;
+            discovery_anchor?: components["schemas"]["DiscoveryAnchorIn"] | null;
+            /** Radius Km */
+            radius_km?: number | null;
+        };
+        /**
+         * PlannerRunOut
+         * @description Body for GET /api/v1/planner/runs/{run_id}. Omits key, hash, and session.
+         */
+        PlannerRunOut: {
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Status */
+            status: string;
+            /** Failure Code */
+            failure_code?: string | null;
+            /** Trip Id */
+            trip_id?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** PrepareIn */
         PrepareIn: {
@@ -697,7 +1120,69 @@ export interface components {
         ReorderStopsIn: {
             /** Place Ids */
             place_ids: string[];
+            /** Expected Version */
+            expected_version?: number | null;
         };
+        /** ResolvedLocation */
+        ResolvedLocation: {
+            /** Canonical Name */
+            canonical_name: string;
+            location_type: components["schemas"]["LocationType"];
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+            /** Country Code */
+            country_code?: string | null;
+            /** Admin Area */
+            admin_area?: string | null;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "nominatim" | "catalog" | "user";
+            /** Provider Id */
+            provider_id?: string | null;
+            /** Confidence */
+            confidence: number;
+            /** Bounding Box */
+            bounding_box?: number[] | null;
+            /** Boundary Geojson */
+            boundary_geojson?: {
+                [key: string]: unknown;
+            } | null;
+            /** Catalog Id */
+            catalog_id?: string | null;
+            /** Explanation */
+            explanation: string;
+        };
+        /** SearchArea */
+        SearchArea: {
+            /**
+             * Strategy
+             * @enum {string}
+             */
+            strategy: "city_boundary" | "admin_boundary" | "radius" | "polygon";
+            anchor: components["schemas"]["ResolvedLocation"];
+            /** Radius Km */
+            radius_km?: number | null;
+            /** Boundary Geojson */
+            boundary_geojson?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Fallback Used
+             * @default false
+             */
+            fallback_used: boolean;
+            /** Description */
+            description: string;
+        };
+        /**
+         * StopStatus
+         * @enum {string}
+         */
+        StopStatus: "confirmed" | "suggested" | "removed" | "user_added";
         /** TripOut */
         TripOut: {
             /**
@@ -720,7 +1205,17 @@ export interface components {
             preferences?: {
                 [key: string]: unknown;
             };
+            /** Discovery Anchor */
+            discovery_anchor?: {
+                [key: string]: unknown;
+            } | null;
+            /** Search Area */
+            search_area?: {
+                [key: string]: unknown;
+            } | null;
             status: components["schemas"]["TripStatus"];
+            /** Version */
+            version?: number | null;
             /**
              * Created At
              * Format: date-time
@@ -733,6 +1228,16 @@ export interface components {
             updated_at: string;
             /** Places */
             places?: components["schemas"]["TripPlaceOut"][];
+        };
+        /** TripPlaceMediaOut */
+        TripPlaceMediaOut: {
+            /**
+             * Place Id
+             * Format: uuid
+             */
+            place_id: string;
+            /** Items */
+            items?: components["schemas"]["PlaceMediaOut"][];
         };
         /** TripPlaceOut */
         TripPlaceOut: {
@@ -760,6 +1265,8 @@ export interface components {
             arrival_note?: string | null;
             /** Polyline */
             polyline?: string | null;
+            stop_status?: components["schemas"]["StopStatus"] | null;
+            geometry_provenance?: components["schemas"]["GeometryProvenance"] | null;
             /** Name */
             name?: string | null;
             /** Lat */
@@ -772,6 +1279,16 @@ export interface components {
          * @enum {string}
          */
         TripStatus: "draft" | "complete" | "failed";
+        /** TripStaysOut */
+        TripStaysOut: {
+            /** Suggestions */
+            suggestions?: components["schemas"]["LodgingSuggestionOut"][];
+            /**
+             * Fallback Used
+             * @default false
+             */
+            fallback_used: boolean;
+        };
         /**
          * UserOut
          * @description Public representation of a User. Used in all auth responses.
@@ -997,7 +1514,9 @@ export interface operations {
     };
     get_destination_readiness_api_v1_destinations__destination_id__readiness_get: {
         parameters: {
-            query?: never;
+            query?: {
+                days?: number;
+            };
             header?: never;
             path: {
                 destination_id: string;
@@ -1013,6 +1532,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_DestinationReadinessOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_destination_media_api_v1_destinations__destination_id__media_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                destination_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_DestinationMediaOut_"];
                 };
             };
             /** @description Validation Error */
@@ -1061,6 +1611,105 @@ export interface operations {
             };
         };
     };
+    locations_search_api_v1_locations_search_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocationQueryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_LocationResolution_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    locations_resolve_api_v1_locations_resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocationResolveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_LocationResolution_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    locations_search_area_api_v1_locations_search_area_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocationSearchAreaIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_SearchArea_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_places_api_v1_places_get: {
         parameters: {
             query: {
@@ -1081,6 +1730,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaginatedResponse_PlaceOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_place_media_api_v1_places__place_id__media_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                place_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_PlaceMediaOut__"];
                 };
             };
             /** @description Validation Error */
@@ -1128,7 +1808,10 @@ export interface operations {
     generate_plan_api_v1_planner_generate_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Optional 1–128 character key. Used only when RUN_TRACKING_ENABLED is true; ignored when the flag is off. */
+                "Idempotency-Key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1145,6 +1828,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_planner_run_api_v1_planner_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_PlannerRunOut_"];
                 };
             };
             /** @description Validation Error */
@@ -1317,7 +2031,9 @@ export interface operations {
     reorder_day_stops_api_v1_trips__trip_id__days__day__stops_reorder_patch: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
             path: {
                 trip_id: string;
                 day: number;
@@ -1353,7 +2069,9 @@ export interface operations {
     remove_day_stop_api_v1_trips__trip_id__days__day__stops__place_id__delete: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
             path: {
                 trip_id: string;
                 day: number;
@@ -1386,7 +2104,9 @@ export interface operations {
     add_day_stop_api_v1_trips__trip_id__days__day__stops_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
             path: {
                 trip_id: string;
                 day: number;
@@ -1422,7 +2142,9 @@ export interface operations {
     reoptimize_day_api_v1_trips__trip_id__days__day__reoptimize_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
             path: {
                 trip_id: string;
                 day: number;
@@ -1438,6 +2160,106 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_TripOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_trip_stays_api_v1_trips__trip_id__stays_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_TripStaysOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_stay_as_base_api_v1_trips__trip_id__stays__place_id__base_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                trip_id: string;
+                place_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ConfirmStayBaseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_TripOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_trip_media_api_v1_trips__trip_id__media_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_TripPlaceMediaOut__"];
                 };
             };
             /** @description Validation Error */

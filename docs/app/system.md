@@ -27,7 +27,7 @@ Next.js App Router (this repo **is** the app), React, TypeScript strict, Tailwin
 - `lib/api/destinations.ts` — resolve + search + readiness + prepare (`GET /destinations/resolve?q=`, `GET /destinations/search?q=`, `POST /destinations/{id}/prepare`, omit body; HTTP 202 success envelope is OK)
 - `lib/api/places.ts` — `listPlaces` (`parse: "paginated"` → `PlaceOut`). No trip-edit here. `getPlace` not added (list row is enough)
 - `lib/api/trips.ts` — `getTrip` (`parse: "api"`), `getTripGeojson` (`parse: "raw"`), `listTrips` (`parse: "paginated"`), `claimTrip` (`parse: "api"`), `deleteTrip` (`parse: "empty"` / HTTP 204), `reorderDayStops` PATCH, `addDayStop` POST, `removeDayStop` DELETE (`parse: "api"` / HTTP 200 TripOut, **not** 204), `reoptimizeDay` POST no body (JSON, not SSE)
-- Domain stub (empty): `planner.ts` — generate is **not** envelope JSON; planner generate uses SSE in `lib/sse/planner.ts`
+- `lib/api/planner.ts` — `getPlannerRun` (`parse: "api"`) for `GET /api/v1/planner/runs/{run_id}`. Generate is **not** envelope JSON; planner generate uses SSE in `lib/sse/planner.ts`
 
 ## Places (F6.2)
 
@@ -46,7 +46,7 @@ Next.js App Router (this repo **is** the app), React, TypeScript strict, Tailwin
 - `features/trips/day-narrative.tsx` — Option A overlay via `react-markdown` + `remark-gfm` only (no `rehype-raw` / `dangerouslySetInnerHTML`)
 - `features/trips/trip-forbidden.tsx` — guest session-mismatch vs authenticated ownership (viewer context via `useAuthMe`); guest path has **no** login CTA
 - `features/trips/trip-not-found.tsx` — 404 panel
-- `features/trips/trip-map.tsx` — MapLibre Client Component; Points + LineStrings from GeoJSON only; never invent coordinates; style/tile failure → collapse; OSM/demo fallback **dev only**
+- `features/trips/trip-map.tsx` — MapLibre Client Component; Points + LineStrings from GeoJSON only; never invent coordinates; a missing line is not a client LineString; style/tile failure → collapse; OSM/demo fallback **dev only**. Selection lives in `trip-selection-store.ts` and highlights with layer paint. Backend sibling: `v83-slice-6-canonical-trip-map-guide`. This change: `v83-slice-6-6-trip-map-selection`.
 - **Route lines vs basemap:** `NEXT_PUBLIC_MAP_STYLE_URL` is tiles/style only. Day route LineStrings come from `GET /trips/{id}/geojson` after the API persists `TripPlace.polyline`. Sibling BE OpenSpec: `hybrid-routing-trip-polylines` (`ROUTING_BACKEND=hybrid`). Parent vault: `cross-trip-route-polylines`. Trips saved under haversine stay Point-only until regenerate or owner day reoptimize — do not synthesize crow-flies on the client. **Paint:** route overlay uses a thin white casing + rose high-contrast stroke (not a thick fill that can obscure MapTiler streets; `map-route-line-contrast`).
 - `features/trips/trip-page.tsx` / `index.ts` — page-facing barrel; mounts `PlacesPicker` from the places barrel (MUST NOT import `lib/api/places`)
 - `app/trips/[id]/page.tsx` — Server Component; awaits `params`; mounts trips barrel only (no `getJson` / `useQuery` / MapLibre / mutations)
@@ -71,8 +71,9 @@ Next.js App Router (this repo **is** the app), React, TypeScript strict, Tailwin
 
 ## Planner SSE (F3)
 
-- `lib/sse/planner.ts` — `POST /api/v1/planner/generate` via raw `fetch` + `ReadableStream` parser; terminals navigate to `/trips/{trip_id}` when present
-- `features/planner/*` — compose, progress, clarification; MUST NOT `GET /trips/{id}`
+- `lib/sse/planner.ts` — `POST /api/v1/planner/generate` via raw `fetch` + `ReadableStream` parser; every intentional submit sends `Idempotency-Key` (1–128). Terminals navigate to `/trips/{trip_id}` when present
+- `features/planner/run-tracking.ts` + `use-planner-generate` — retain SSE `run_id` when present; after unexpected stream drop (not Cancel/unmount abort), poll `getPlannerRun` within a bounded budget; synthesize terminal SSE for compose navigation. Flag-off streams without `run_id` stay stream-only (no poll). Do not auto-retry generate. Do not claim resume after disconnect (API cancels the run).
+- `features/planner/*` — compose, progress, clarification; MUST NOT `GET /trips/{id}` (run GET is allowed for recovery only)
 - `store/narrative.ts` — thin Zustand Option A: day title/narrative keyed by `trip_id`; hard reload may drop prose
 
 ## Auth / session
@@ -89,8 +90,9 @@ FastAPI owns cookies (`wandr_session`, `wandr_token`). FE never stores tokens in
 
 Primary home/explore intake uses **resolve** (`GET /destinations/resolve?q=`), not map pins. `kind`: `destination` (city) → selectable row; `hubs` (country/region) → HITL hub chips; `ambiguous` → candidate list. Selection writes `?destination=` then existing readiness/prepare → `/generate?destination=`. Search client remains for listing; resolve is the intake path. No map/`base_lat` required.
 
-- `features/destinations/use-destination-resolve.ts` — Query key `["destinations","resolve", q]`; debounce ~300ms; min 2 chars; retry 1
-- `features/destinations/resolve-results.tsx` — discriminated HITL UI; empty/error/retry; no invented ids
+- `features/destinations/use-destination-resolve.ts` — Query key `["destinations","resolve", q]`; debounce ~300ms; min 2 chars; **no auto-retry on 404/429**; at most one retry for other failures
+- `features/destinations/resolve-helpers.ts` — classify 404 vs 429, cool-down from `Retry-After` (else ~10s), `uniqByDestinationId` for hubs/candidates
+- `features/destinations/resolve-results.tsx` — discriminated HITL UI; distinct 404 / 429 copy (no Retry that refires same `q` on 404); deduped list keys; network/5xx keep Retry
 - `features/destinations/use-destination-readiness.ts` — Query key `["destinations","readiness", id]`; optional poll ~2s while preparing; stop at `place_count >= 10` or ~120s
 - `features/destinations/use-destination-prepare.ts` — mutation `retry: false`; invalidate readiness on 200 `ready`
 - `features/destinations/readiness-card.tsx` — quiet place-count gate: **Get places for this trip** below floor (~10); **Generate trip** `Link` to `/generate?destination=<id>` (+ optional `?place=`) at floor. Home uses `variant="stage"` (single next-action strip, no tier/score/percent UI). Destinations does **not** import trips HTTP or planner SSE.
@@ -118,6 +120,15 @@ Frontend-only discovery at `/explore`. Guest-unblocked. **No nearby/radius HTTP.
 - Photos: varied category gradient illustrations; honesty via `alt` / sheet line (not stamped on every tile face). `PlaceOut.summary` as text, not HTML. Masonry skeletons while places load
 - MUST NOT import `lib/api/places` or `lib/api/destinations` from explore; compose barrels only
 
+## Trip photos (media)
+
+- Source: `useTripMedia` → `GET /api/v1/trips/{id}/media` (`PlaceMediaOut[]` grouped by `place_id`; URLs only). 5 minute `staleTime`, no refetch on window focus, `retry: 1`; any error is treated as an empty list (no toast, no error panel)
+- `features/trips/media-image.tsx` (Client Component) wraps `next/image` with `fill`, `sizes`, `decoding="async"`, `referrerPolicy="no-referrer"`. Only the hero uses `loading="eager"` + `fetchPriority="high"` (`priority` is deprecated in Next 16); every other image lazy-loads
+- Thumbnails: `lib/media/wikimedia-thumb.ts` exports `wikimediaLoader`, which rewrites a Wikimedia Commons raster original to `/thumb/<a>/<ab>/<File>/<W>px-<File>` using only widths Wikimedia serves (250, 330, 500, 960, 1280, 1920). Other hosts and non-raster files use `unoptimized` with the raw URL
+- Fallback chain per item URL: thumbnail → original (once) → category tile (`categoryArt(stopName)`; `TripPlaceOut` has no `category`, so this is a keyword hint with a default). A new URL restarts at the thumbnail step
+- `next.config.ts` has **no** `images` block on purpose: the built-in optimizer would fetch from one server IP (429 risk) and needs an allowlist. A future CSP must allow `https://upload.wikimedia.org` in `img-src`
+- Credits and alt text are plain React text from `sourceLabel` / `photoAlt`; never `dangerouslySetInnerHTML`. Only `https` URLs without credentials, not ending in a document/audio/video extension (`.pdf`, `.tif`, `.ogg`, ...), and with a non-blank credit are used. `creditText` cleans half-stripped link markup that Wikimedia credits can arrive with (`href="..." title="...">Author`); a credit that is only markup counts as missing
+
 ## Feature folders
 
 `features/auth`, `features/destinations`, `features/planner`, `features/trips`, `features/places`, and `features/explore` are filled.
@@ -132,7 +143,7 @@ Frontend-only discovery at `/explore`. Guest-unblocked. **No nearby/radius HTTP.
 | Missing Option A narrative | Omit prose; still show days/stops |
 | Empty `places` | Empty UI; no fake stops |
 | Trip GET network / 5xx | Toast + retry; no infinite spinner |
-| Missing LineStrings | Points only; never invent coordinates (BE `ROUTING_BACKEND=haversine` or OSRM soft-fail — see sibling `hybrid-routing-trip-polylines`) |
+| Missing LineStrings | Points only; never invent coordinates, including for `haversine_estimate` and `none` (BE `ROUTING_BACKEND=haversine` or OSRM soft-fail — see sibling `hybrid-routing-trip-polylines` and `v83-slice-6-canonical-trip-map-guide`) |
 | Empty / bad GeoJSON | No overlay; day list remains |
 | Tile / style failure | Collapse map; day list remains |
 | Missing style URL (production) | Collapse map; do not use OSM |
@@ -162,6 +173,7 @@ Frontend-only discovery at `/explore`. Guest-unblocked. **No nearby/radius HTTP.
 | Prepare 202 | Poll readiness ~2s up to ~120s; first sparse poll is not failure |
 | Prepare 429 | Backoff toast; brief Prepare disable |
 | Generate 409 `destination_not_ready` | JSON panel (not SSE); link home to prepare; **no** login CTA |
+| Generate SSE `generation_capacity_reached` | Terminal try-later panel via `lib/sse/stream-error.ts` (`parseStreamError`; optional wait from `retry_after_seconds`); **no** auto-retry; not HTTP 429. Run-recovery `failure_code` uses the same mapper. Cap default off on API |
 | Explore without destination | Search + optional GPS; no invented nearby HTTP |
 | Explore GPS denied / unavailable | Dedicated panel; destination search remains |
 | Explore preview cards | Visible Preview badge; ids not used as `destination_id` / `place_id` |

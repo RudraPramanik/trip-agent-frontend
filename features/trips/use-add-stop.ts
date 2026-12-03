@@ -1,17 +1,12 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { addDayStop, type AddStopIn, type TripOut } from "@/lib/api/trips";
-
-function applyTripEditSuccess(
-  queryClient: ReturnType<typeof useQueryClient>,
-  id: string,
-  trip: TripOut,
-) {
-  queryClient.setQueryData(["trips", id], trip);
-  void queryClient.invalidateQueries({ queryKey: ["trips", id, "geojson"] });
-  void queryClient.invalidateQueries({ queryKey: ["trips", "list"] });
-}
+import { addDayStop, type AddStopIn } from "@/lib/api/trips";
+import {
+  applyTripEditSuccess,
+  loadedTripVersion,
+  noteTripVersionConflict,
+} from "./trip-edit-cache";
 
 export function useAddStop(tripId: string) {
   const queryClient = useQueryClient();
@@ -19,10 +14,13 @@ export function useAddStop(tripId: string) {
 
   return useMutation({
     mutationFn: (vars: { day: number; body: AddStopIn }) =>
-      addDayStop(id, vars.day, vars.body),
+      addDayStop(id, vars.day, vars.body, undefined, loadedTripVersion(queryClient, id)),
     retry: false,
     onSuccess: (trip) => {
       applyTripEditSuccess(queryClient, id, trip);
+    },
+    onError: (error) => {
+      noteTripVersionConflict(queryClient, id, error);
     },
   });
 }

@@ -3,6 +3,11 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { resolveDestination } from "@/lib/api/destinations";
+import {
+  classifyResolveError,
+  shouldRetryResolveFailure,
+  type ResolveFailureKind,
+} from "./resolve-helpers";
 import { isSearchRateLimited } from "./use-destination-search";
 
 const DEBOUNCE_MS = 300;
@@ -26,15 +31,20 @@ export function useDestinationResolve(q: string) {
     queryKey: ["destinations", "resolve", debouncedQ],
     queryFn: ({ signal }) => resolveDestination(debouncedQ, signal),
     enabled,
-    retry: 1,
+    retry: shouldRetryResolveFailure,
     staleTime: 15_000,
   });
+
+  const failureKind: ResolveFailureKind | null = query.isError
+    ? classifyResolveError(query.error)
+    : null;
 
   return {
     data: query.data,
     isFetching: query.isFetching,
     isError: query.isError,
     error: query.error,
+    failureKind,
     refetch: query.refetch,
     isRateLimited: isSearchRateLimited(query.error),
     enabled,

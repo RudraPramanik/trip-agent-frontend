@@ -1,0 +1,19 @@
+{
+  "success": true,
+  "data": {
+    "status": "resolved",
+    "selected": {
+      "canonical_name": "Tiger Hill",
+      "location_type": "landmark",
+      "lat": 27.0,
+      "lng": 88.28,
+      "provider": "nominatim",
+      "provider_id": "osm:poi:2",
+      "confidence": 0.95,
+      "explanation": "Confirmed landmark"
+    },
+    "candidates": [],
+    "requires_confirmation": false,
+    "reason": null
+  }
+}

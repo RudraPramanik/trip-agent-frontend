@@ -1,0 +1,20 @@
+{
+  "success": true,
+  "data": {
+    "strategy": "radius",
+    "anchor": {
+      "canonical_name": "Tiger Hill",
+      "location_type": "landmark",
+      "lat": 27.0,
+      "lng": 88.28,
+      "provider": "nominatim",
+      "provider_id": "osm:poi:2",
+      "confidence": 0.95,
+      "explanation": "Confirmed landmark"
+    },
+    "radius_km": 8,
+    "boundary_geojson": null,
+    "fallback_used": false,
+    "description": "8 km radius around Tiger Hill"
+  }
+}

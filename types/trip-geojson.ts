@@ -19,6 +19,7 @@ export type TripLineFeature = {
   properties: {
     day: number;
     trip_id: string;
+    geometry_provenance?: "osrm" | "haversine_estimate" | "none";
   };
 };
 
@@ -92,6 +93,11 @@ export function asTripGeoJson(body: unknown): TripGeoJson | null {
         properties: {
           day: typeof properties.day === "number" ? properties.day : 0,
           trip_id: typeof properties.trip_id === "string" ? properties.trip_id : "",
+          ...(properties.geometry_provenance === "osrm" ||
+          properties.geometry_provenance === "haversine_estimate" ||
+          properties.geometry_provenance === "none"
+            ? { geometry_provenance: properties.geometry_provenance }
+            : {}),
         },
       });
     }

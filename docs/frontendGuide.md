@@ -219,10 +219,14 @@ data: <json>
 | `tool_done` | `{ name: string, ok: boolean, code?: string \| null, ms: number }` |
 | `tool_batch_done` | `{}` (may accompany state internally; FE can show “batch done”) |
 | `itinerary_done` | `{ itinerary?, days?, from_cache?, trip_id?, accommodation_label? }` — `trip_id` added after save |
-| `error` | `{ code: "generation_timeout" \| "graph_recursion_limit" \| string }` |
+| `error` | `{ code: "generation_timeout" \| "graph_recursion_limit" \| "generation_capacity_reached" \| string, retry_after_seconds?: number, run_id? }` |
 | `clarification_needed` | question / clarification payload (terminal; no trip save) |
 
 Ignore unknown event names (log in dev). Spec catalog may include `tool_started` / `validation_done` even when a given run omits them.
+
+### Run id and idempotency (client)
+
+Every intentional generate submit (compose and clarification answer) MUST send `Idempotency-Key` (1–128 characters). Clarification and explicit retries MUST use a **new** key. When the API has `RUN_TRACKING_ENABLED`, SSE `data` includes `run_id`; the client retains it. After an **unexpected** stream drop (not Cancel / navigate-away abort), poll `GET /api/v1/planner/runs/{run_id}` within a bounded budget and navigate on `trip_id` or show `failure_code`. Intentional abort MUST NOT poll. When frames never include `run_id` (flag off), stay stream-only. Do not auto-retry generate. Disconnect cancels the server run — there is no resume stream.
 
 Proxy note (prod): reverse proxy must not buffer this path (see API repo (`guideagent`) `docs/context.md` / production blueprint).
 
@@ -255,7 +259,7 @@ Auth vocabulary: **None** | **Optional** | **Required** (+ ownership notes).
 | Method | Path | Auth | Notes |
 |--------|------|------|-------|
 | GET | `/api/v1/destinations/search?q=` | None | `q` min length 2; rate limit **20/min/IP**; `ApiResponse<DestinationOut[]>`. **Does not scrape Overpass** — a new place may return `place_count=0` |
-| GET | `/api/v1/destinations/resolve?q=` | None | Search-first resolve; `ApiResponse<DestinationResolveOut>`; `kind`: `destination` \| `hubs` \| `ambiguous`. Country/region → hub HITL (do not plan on centroid). Rate limit **20/min/IP**. Additive — search unchanged |
+| GET | `/api/v1/destinations/resolve?q=` | None | Search-first resolve; `ApiResponse<DestinationResolveOut>`; `kind`: `destination` \| `hubs` \| `ambiguous`. Country/region → hub HITL (do not plan on centroid). Rate limit **20/min/IP**. FE: no auto-retry on **404** (no match) or **429**; distinct results copy; cool-down uses `Retry-After` or ~10s. Additive — search unchanged |
 | GET | `/api/v1/destinations/{id}/readiness` | None | `DestinationReadinessOut` — use `tier` / score / pcts (not a `search_available` field) |
 | POST | `/api/v1/destinations/{id}/prepare` | None | Overpass seed kickoff; `ApiResponse<DestinationPrepareOut>`; HTTP **200** `status=ready` if already at planner floor; HTTP **202** `status=preparing` if scrape started/in-flight. Optional body `{ radius_km?: number }` (default 30, max 50). Rate limit **5/min/IP**. Country/region polygons are out of scope (point + radius only) |
 
@@ -270,7 +274,8 @@ Auth vocabulary: **None** | **Optional** | **Required** (+ ownership notes).
 
 | Method | Path | Auth | Notes |
 |--------|------|------|-------|
-| POST | `/api/v1/planner/generate` | Optional | SSE; floor 409 `destination_not_ready`; sets `wandr_session`; planner rate limit **10/min** |
+| POST | `/api/v1/planner/generate` | Optional | SSE; floor 409 `destination_not_ready`; sets `wandr_session`; planner rate limit **10/min**. Client sends `Idempotency-Key`. `run_id` on frames only when run tracking is on |
+| GET | `/api/v1/planner/runs/{run_id}` | Optional + ownership | `ApiResponse<PlannerRunOut>` for post-disconnect recovery. Guest session must match; wrong owner 403; unknown 404 |
 
 ### `trips`
 
@@ -598,7 +603,8 @@ MapLibre: use Point features for markers; LineString features for day routes. Mi
 | `not_found` | 404 | Unknown destination / place / trip |
 | `unauthorized` | 401 | Missing/invalid auth where Required |
 | `forbidden` | 403 | Ownership / claim failure |
-| `rate_limit_exceeded` | 429 | Middleware or trip-edit limiter |
+| `rate_limit_exceeded` | 429 | Middleware or trip-edit limiter. Resolve: toast + longer cool-down (`Retry-After` or ~10s); do **not** auto-retry |
+| `not_found` (resolve `q`) | 404 | No destination matched spelling — edit query; do **not** auto-retry the same `q` |
 | `validation_error` | 422 | Bad query/body |
 | `external_service_error` | 502 | Upstream geo/etc. |
 | `llm_unavailable` | 503 | LLM gateway down |
@@ -613,6 +619,7 @@ Also handle non-JSON failures (network, CORS, proxy buffering on SSE).
 |------|---------|
 | `generation_timeout` | Graph hit `PLANNER_GENERATION_TIMEOUT_SECONDS` |
 | `graph_recursion_limit` | Recursion bound exceeded |
+| `generation_capacity_reached` | Daily LLM spend cap refused a fresh generate. Payload may include `retry_after_seconds` (whole seconds until next UTC day, ≥ 1). Show try-later copy; do **not** auto-retry before that window; do **not** treat as HTTP 429 / `rate_limit_exceeded`. Cap is off by default (`DAILY_SPEND_CAP_ENABLED`). See API `FE_guide.md` §16 |
 
 ### UX-visible rate limits (defaults from settings / context)
 

@@ -6,12 +6,15 @@ import {
   Map as MapLibreMap,
   NavigationControl,
   setWorkerUrl,
+  type ExpressionSpecification,
   type FilterSpecification,
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { getMapStyleUrl } from "@/lib/config";
 import { cn } from "@/lib/utils";
 import type { TripGeoJson } from "@/types/trip-geojson";
+import { describeDayHighlight } from "./trip-selection";
+import { useTripSelection } from "./trip-selection-store";
 
 /** MapLibre demo tiles — development only when NEXT_PUBLIC_MAP_STYLE_URL is unset. */
 const DEV_OSM_FALLBACK_STYLE = "https://demotiles.maplibre.org/style.json";
@@ -47,9 +50,55 @@ function ensureMapLibreWorker(): void {
 
 type TripMapProps = {
   geojson: TripGeoJson;
+  tripId: string;
   onCollapse: () => void;
   className?: string;
 };
+
+function applySelectionPaint(
+  map: MapLibreMap,
+  placeId: string | null,
+  highlightedDay: number | null,
+) {
+  if (!map.getLayer(POINT_LAYER_ID)) {
+    return;
+  }
+  const highlight = describeDayHighlight(highlightedDay);
+  const pointOpacity: number | ExpressionSpecification =
+    highlightedDay == null
+      ? highlight.fullOpacity
+      : ([
+          "case",
+          ["==", ["get", "day"], highlightedDay],
+          highlight.fullOpacity,
+          highlight.dimOpacity,
+        ] as ExpressionSpecification);
+  const lineOpacity: number | ExpressionSpecification =
+    highlightedDay == null
+      ? 0.95
+      : ([
+          "case",
+          ["==", ["get", "day"], highlightedDay],
+          0.95,
+          highlight.dimOpacity,
+        ] as ExpressionSpecification);
+  map.setPaintProperty(POINT_LAYER_ID, "circle-opacity", pointOpacity);
+  map.setPaintProperty(POINT_LAYER_ID, "circle-stroke-opacity", pointOpacity);
+  map.setPaintProperty(LINE_LAYER_ID, "line-opacity", lineOpacity);
+  const casingOpacity: number | ExpressionSpecification =
+    highlightedDay == null
+      ? 0.75
+      : (["case", ["==", ["get", "day"], highlightedDay], 0.75, 0.15] as ExpressionSpecification);
+  map.setPaintProperty(LINE_CASING_LAYER_ID, "line-opacity", casingOpacity);
+  const circleColor: string | ExpressionSpecification = placeId
+    ? (["case", ["==", ["get", "place_id"], placeId], "#b45309", STOP_FILL] as ExpressionSpecification)
+    : STOP_FILL;
+  const circleRadius: number | ExpressionSpecification = placeId
+    ? (["case", ["==", ["get", "place_id"], placeId], 9, 7] as ExpressionSpecification)
+    : 7;
+  map.setPaintProperty(POINT_LAYER_ID, "circle-color", circleColor);
+  map.setPaintProperty(POINT_LAYER_ID, "circle-radius", circleRadius);
+}
 
 function resolveStyleUrl():
   | { style: string; usingDevFallback: boolean }
@@ -78,12 +127,27 @@ function collectLngLats(geojson: TripGeoJson): [number, number][] {
   return coords;
 }
 
-export function TripMap({ geojson, onCollapse, className }: TripMapProps) {
+export function TripMap({ geojson, tripId, onCollapse, className }: TripMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const onCollapseRef = useRef(onCollapse);
   onCollapseRef.current = onCollapse;
   const [usingDevFallback, setUsingDevFallback] = useState(false);
+  const selectedPlaceId = useTripSelection((state) =>
+    state.tripId === tripId ? state.placeId : null,
+  );
+  const highlightedDay = useTripSelection((state) =>
+    state.tripId === tripId ? state.highlightedDay : null,
+  );
+  const selectStop = useTripSelection((state) => state.selectStop);
+  const selectStopRef = useRef(selectStop);
+  selectStopRef.current = selectStop;
+  const tripIdRef = useRef(tripId);
+  tripIdRef.current = tripId;
+  const selectedPlaceRef = useRef(selectedPlaceId);
+  selectedPlaceRef.current = selectedPlaceId;
+  const highlightedDayRef = useRef(highlightedDay);
+  highlightedDayRef.current = highlightedDay;
 
   useEffect(() => {
     const resolved = resolveStyleUrl();
@@ -230,6 +294,27 @@ export function TripMap({ geojson, onCollapse, className }: TripMapProps) {
           }
           map.fitBounds(bounds, { padding: 48, maxZoom: 14 });
         }
+        applySelectionPaint(
+          map,
+          selectedPlaceRef.current,
+          highlightedDayRef.current,
+        );
+        map.on("click", POINT_LAYER_ID, (event) => {
+          const props = event.features?.[0]?.properties;
+          if (!props || typeof props.place_id !== "string" || props.place_id === "") {
+            return;
+          }
+          const dayValue = Number(props.day);
+          selectStopRef.current({
+            tripId: tripIdRef.current,
+            placeId: props.place_id,
+            tripPlaceId:
+              typeof props.trip_place_id === "string" && props.trip_place_id !== ""
+                ? props.trip_place_id
+                : props.place_id,
+            day: Number.isFinite(dayValue) ? dayValue : 1,
+          });
+        });
       } catch {
         collapse();
       }
@@ -241,6 +326,14 @@ export function TripMap({ geojson, onCollapse, className }: TripMapProps) {
       mapRef.current = null;
     };
   }, [geojson]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) {
+      return;
+    }
+    applySelectionPaint(map, selectedPlaceId, highlightedDay);
+  }, [selectedPlaceId, highlightedDay, geojson]);
 
   return (
     <div className="flex w-full flex-col gap-2">

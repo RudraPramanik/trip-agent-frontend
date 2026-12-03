@@ -1,14 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { MapPin, X } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { SearchField } from "./search-field";
 import { ResolveResults } from "./resolve-results";
+import { resolveRateLimitCoolDownMs } from "./resolve-helpers";
 import { useDestinationResolve } from "./use-destination-resolve";
-
-const RATE_LIMIT_DISABLE_MS = 2000;
 
 type DestinationSearchProps = {
   /** Pathname that receives `?destination=` after a hit is selected. */
@@ -39,6 +39,7 @@ export function DestinationSearch({
   const [q, setQ] = useState("");
   const resolve = useDestinationResolve(isSelected ? "" : q);
   const [rateLimited, setRateLimited] = useState(false);
+  const toastedRateLimitRef = useRef<string | null>(null);
 
   const onQueryChange = useCallback((value: string) => {
     setQ(value);
@@ -54,10 +55,16 @@ export function DestinationSearch({
     if (!resolve.isRateLimited) {
       return;
     }
+    const coolDownMs = resolveRateLimitCoolDownMs(resolve.error);
+    const toastKey = `${resolve.debouncedQ}:${coolDownMs}`;
+    if (toastedRateLimitRef.current !== toastKey) {
+      toastedRateLimitRef.current = toastKey;
+      toast.error("Too many searches. Wait a moment, then try again.");
+    }
     setRateLimited(true);
-    const id = window.setTimeout(() => setRateLimited(false), RATE_LIMIT_DISABLE_MS);
+    const id = window.setTimeout(() => setRateLimited(false), coolDownMs);
     return () => window.clearTimeout(id);
-  }, [resolve.isRateLimited]);
+  }, [resolve.isRateLimited, resolve.error, resolve.debouncedQ]);
 
   function handleClear() {
     setQ("");
@@ -107,6 +114,7 @@ export function DestinationSearch({
             data={resolve.data}
             isFetching={resolve.isFetching}
             isError={resolve.isError}
+            failureKind={resolve.failureKind}
             resultPath={resultPath}
             onRetry={() => {
               void resolve.refetch();

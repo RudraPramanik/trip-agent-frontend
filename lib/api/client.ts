@@ -112,10 +112,31 @@ async function readJson(res: Response): Promise<unknown> {
   }
 }
 
-function throwMappedError(body: unknown, status: number): never {
+function parseRetryAfterSeconds(header: string | null): number | undefined {
+  if (!header) {
+    return undefined;
+  }
+  const asInt = Number.parseInt(header.trim(), 10);
+  if (Number.isFinite(asInt) && asInt >= 0) {
+    return asInt;
+  }
+  return undefined;
+}
+
+function throwMappedError(
+  body: unknown,
+  status: number,
+  retryAfterSeconds?: number,
+): never {
   const parsed = parseErrorResponse(body);
   if (parsed) {
-    throw new ApiError(parsed.code, parsed.message, status, parsed.details);
+    throw new ApiError(
+      parsed.code,
+      parsed.message,
+      status,
+      parsed.details,
+      retryAfterSeconds,
+    );
   }
   throw new NetworkError(`Unexpected error body (HTTP ${status})`, { status });
 }
@@ -132,7 +153,11 @@ async function parseResponse<T>(res: Response, parse: ParseMode): Promise<T> {
 
   // HTTP 2xx including 202 (prepare kickoff) is success. Do not require status === 200.
   if (!res.ok) {
-    throwMappedError(body, res.status);
+    throwMappedError(
+      body,
+      res.status,
+      parseRetryAfterSeconds(res.headers.get("Retry-After")),
+    );
   }
 
   if (parse === "raw") {
@@ -154,6 +179,7 @@ type RequestOptions = {
   method: string;
   path: string;
   body?: unknown;
+  headers?: Record<string, string>;
   signal?: AbortSignal;
   parse?: ParseMode;
 };
@@ -175,6 +201,7 @@ async function request<T>(options: RequestOptions): Promise<T> {
         headers: {
           accept: "application/json",
           ...(options.body !== undefined ? { "content-type": "application/json" } : {}),
+          ...options.headers,
         },
         body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
         signal: attemptSignal,
@@ -227,6 +254,7 @@ export function sendJson<T>(
   options?: {
     method?: string;
     body?: unknown;
+    headers?: Record<string, string>;
     signal?: AbortSignal;
     parse?: ParseMode;
   },
@@ -235,6 +263,7 @@ export function sendJson<T>(
     method: options?.method ?? "POST",
     path,
     body: options?.body,
+    headers: options?.headers,
     signal: options?.signal,
     parse: options?.parse,
   });

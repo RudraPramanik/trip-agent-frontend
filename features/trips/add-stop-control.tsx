@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { PlacesPicker } from "@/features/places";
 import { useAuthMe } from "@/features/auth";
-import type { TripOut } from "@/lib/api/trips";
+import type { TripOut, TripPlaceOut } from "@/lib/api/trips";
 import { toastDayEditError } from "./day-edit-errors";
 import { useAddStop } from "./use-add-stop";
 
@@ -14,9 +14,14 @@ const RATE_LIMIT_LOCK_MS = 2000;
 type AddStopControlProps = {
   trip: TripOut;
   dayNumber: number;
+  suggestions?: TripPlaceOut[];
 };
 
-export function AddStopControl({ trip, dayNumber }: AddStopControlProps) {
+export function AddStopControl({
+  trip,
+  dayNumber,
+  suggestions = [],
+}: AddStopControlProps) {
   const auth = useAuthMe();
   const add = useAddStop(trip.id);
   const [open, setOpen] = useState(false);
@@ -29,9 +34,18 @@ export function AddStopControl({ trip, dayNumber }: AddStopControlProps) {
 
   if (auth.is_guest) {
     return (
-      <Button type="button" size="sm" variant="outline" disabled>
-        Add stop
-      </Button>
+      <div className="space-y-2">
+        <Button type="button" size="sm" variant="outline" disabled>
+          Add stop
+        </Button>
+        {suggestions.length > 0 ? (
+          <ul className="space-y-1 text-sm text-muted-foreground">
+            {suggestions.map((place) => (
+              <li key={place.id}>{place.name?.trim() || "Suggested stop"}</li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
     );
   }
 
@@ -74,6 +88,46 @@ export function AddStopControl({ trip, dayNumber }: AddStopControlProps) {
             );
           }}
         />
+      ) : null}
+      {suggestions.length > 0 ? (
+        <ul className="space-y-2">
+          {suggestions.map((place) => (
+            <li key={place.id} className="flex flex-wrap items-center gap-2 text-sm">
+              <span>{place.name?.trim() || "Suggested stop"}</span>
+              <Button
+                type="button"
+                size="xs"
+                variant="ghost"
+                disabled={busy}
+                onClick={() => {
+                  add.mutate(
+                    { day: dayNumber, body: { place_id: place.place_id } },
+                    {
+                      onSuccess: () => {
+                        toast.success(
+                          `Added ${place.name?.trim() || "stop"} to day ${dayNumber}`,
+                        );
+                      },
+                      onError: (error) => {
+                        const kind = toastDayEditError(error, {
+                          isGuest: auth.is_guest,
+                        });
+                        if (kind === "rate_limited") {
+                          setLocked(true);
+                          window.setTimeout(() => {
+                            setLocked(false);
+                          }, RATE_LIMIT_LOCK_MS);
+                        }
+                      },
+                    },
+                  );
+                }}
+              >
+                Add to day
+              </Button>
+            </li>
+          ))}
+        </ul>
       ) : null}
     </div>
   );

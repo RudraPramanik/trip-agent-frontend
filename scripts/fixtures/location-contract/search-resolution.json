@@ -1,0 +1,31 @@
+{
+  "success": true,
+  "data": {
+    "status": "ambiguous",
+    "selected": null,
+    "candidates": [
+      {
+        "canonical_name": "Darjeeling",
+        "location_type": "city",
+        "lat": 27.036,
+        "lng": 88.2627,
+        "provider": "nominatim",
+        "provider_id": "osm:city:1",
+        "confidence": 0.91,
+        "explanation": "City match"
+      },
+      {
+        "canonical_name": "Tiger Hill",
+        "location_type": "landmark",
+        "lat": 27.0,
+        "lng": 88.28,
+        "provider": "nominatim",
+        "provider_id": "osm:poi:2",
+        "confidence": 0.84,
+        "explanation": "Landmark match"
+      }
+    ],
+    "requires_confirmation": true,
+    "reason": "Multiple candidates"
+  }
+}

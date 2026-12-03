@@ -8,6 +8,7 @@ export type DayEditFailureKind =
   | "session_mismatch"
   | "ownership"
   | "duplicate"
+  | "version_conflict"
   | "validation"
   | "rate_limited"
   | "llm_unavailable"
@@ -22,6 +23,9 @@ export function classifyDayEditError(
   }
   if (error.status === 401 || error.code === "unauthorized") {
     return "unauthorized";
+  }
+  if (error.code === "trip_version_conflict") {
+    return "version_conflict";
   }
   if (error.status === 409) {
     return "duplicate";
@@ -86,6 +90,10 @@ export function toastDayEditError(
   }
   if (kind === "duplicate") {
     toast.error("That place is already on this day.");
+    return kind;
+  }
+  if (kind === "version_conflict") {
+    toast.error("This trip was updated elsewhere. Showing the latest version.");
     return kind;
   }
   if (kind === "validation") {

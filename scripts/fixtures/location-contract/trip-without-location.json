@@ -1,0 +1,12 @@
+{
+  "id": "33333333-3333-3333-3333-333333333333",
+  "user_id": null,
+  "session_id": "guest-session",
+  "destination_id": "44444444-4444-4444-4444-444444444444",
+  "days": 2,
+  "preferences": {},
+  "status": "complete",
+  "created_at": "2026-11-18T00:00:00Z",
+  "updated_at": "2026-11-18T00:00:00Z",
+  "places": []
+}

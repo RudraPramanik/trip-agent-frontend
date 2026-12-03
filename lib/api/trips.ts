@@ -14,11 +14,20 @@ const DAY_STOP_PATH =
   "/api/v1/trips/{trip_id}/days/{day}/stops/{place_id}" satisfies keyof paths;
 const REOPTIMIZE_PATH =
   "/api/v1/trips/{trip_id}/days/{day}/reoptimize" satisfies keyof paths;
+const STAYS_PATH = "/api/v1/trips/{trip_id}/stays" satisfies keyof paths;
+const STAY_BASE_PATH =
+  "/api/v1/trips/{trip_id}/stays/{place_id}/base" satisfies keyof paths;
+const TRIP_MEDIA_PATH = "/api/v1/trips/{trip_id}/media" satisfies keyof paths;
 
 export type TripOut = components["schemas"]["TripOut"];
 export type TripPlaceOut = components["schemas"]["TripPlaceOut"];
 export type ReorderStopsIn = components["schemas"]["ReorderStopsIn"];
 export type AddStopIn = components["schemas"]["AddStopIn"];
+export type TripStaysOut = components["schemas"]["TripStaysOut"];
+export type LodgingSuggestionOut = components["schemas"]["LodgingSuggestionOut"];
+export type ConfirmStayBaseIn = components["schemas"]["ConfirmStayBaseIn"];
+export type PlaceMediaOut = components["schemas"]["PlaceMediaOut"];
+export type TripPlaceMediaOut = components["schemas"]["TripPlaceMediaOut"];
 export type TripsListPage = PaginatedEnvelope<TripOut>;
 export type { TripGeoJson };
 
@@ -82,15 +91,32 @@ export function deleteTrip(
   return sendJson<void>(path, { method: "DELETE", signal, parse: "empty" });
 }
 
+export function ifMatchHeader(
+  version: number | null | undefined,
+): Record<string, string> | undefined {
+  if (typeof version !== "number" || !Number.isFinite(version)) {
+    return undefined;
+  }
+  return { "If-Match": `"${Math.trunc(version)}"` };
+}
+
+function withoutExpectedVersion<T extends object>(body: T): T {
+  const next = { ...body } as T & { expected_version?: unknown };
+  delete next.expected_version;
+  return next;
+}
+
 export function reorderDayStops(
   tripId: string,
   day: number,
   body: ReorderStopsIn,
   signal?: AbortSignal,
+  version?: number | null,
 ): Promise<TripOut> {
   return sendJson<TripOut>(tripDayPath(REORDER_PATH, tripId, day), {
     method: "PATCH",
-    body,
+    body: withoutExpectedVersion(body),
+    headers: ifMatchHeader(version),
     signal,
     parse: "api",
   });
@@ -101,10 +127,12 @@ export function addDayStop(
   day: number,
   body: AddStopIn,
   signal?: AbortSignal,
+  version?: number | null,
 ): Promise<TripOut> {
   return sendJson<TripOut>(tripDayPath(DAY_STOPS_PATH, tripId, day), {
     method: "POST",
-    body,
+    body: withoutExpectedVersion(body),
+    headers: ifMatchHeader(version),
     signal,
     parse: "api",
   });
@@ -115,9 +143,11 @@ export function removeDayStop(
   day: number,
   placeId: string,
   signal?: AbortSignal,
+  version?: number | null,
 ): Promise<TripOut> {
   return sendJson<TripOut>(tripDayPath(DAY_STOP_PATH, tripId, day, placeId), {
     method: "DELETE",
+    headers: ifMatchHeader(version),
     signal,
     parse: "api",
   });
@@ -127,9 +157,11 @@ export function reoptimizeDay(
   tripId: string,
   day: number,
   signal?: AbortSignal,
+  version?: number | null,
 ): Promise<TripOut> {
   return sendJson<TripOut>(tripDayPath(REOPTIMIZE_PATH, tripId, day), {
     method: "POST",
+    headers: ifMatchHeader(version),
     signal,
     parse: "api",
   });
@@ -146,4 +178,43 @@ export async function getTripGeojson(
     return { type: "FeatureCollection", features: [] };
   }
   return geojson;
+}
+
+export function getTripStays(
+  tripId: string,
+  signal?: AbortSignal,
+): Promise<TripStaysOut> {
+  const path = STAYS_PATH.replace("{trip_id}", encodeURIComponent(tripId));
+  return getJson<TripStaysOut>(path, { signal, parse: "api" });
+}
+
+export function confirmStayAsBase(
+  tripId: string,
+  placeId: string,
+  body: ConfirmStayBaseIn = {},
+  signal?: AbortSignal,
+  version?: number | null,
+): Promise<TripOut> {
+  const path = STAY_BASE_PATH.replace(
+    "{trip_id}",
+    encodeURIComponent(tripId),
+  ).replace("{place_id}", encodeURIComponent(placeId));
+  return sendJson<TripOut>(path, {
+    method: "POST",
+    body: withoutExpectedVersion(body),
+    headers: ifMatchHeader(version),
+    signal,
+    parse: "api",
+  });
+}
+
+export function getTripMedia(
+  tripId: string,
+  signal?: AbortSignal,
+): Promise<TripPlaceMediaOut[]> {
+  const path = TRIP_MEDIA_PATH.replace(
+    "{trip_id}",
+    encodeURIComponent(tripId),
+  );
+  return getJson<TripPlaceMediaOut[]>(path, { signal, parse: "api" });
 }

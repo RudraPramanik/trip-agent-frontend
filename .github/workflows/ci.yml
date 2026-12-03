@@ -25,5 +25,8 @@ jobs:
       # Lint deferred: 10 pre-existing errors in app/features (react-hooks/set-state-in-effect).
       # Build is the Vercel deploy gate; re-enable lint after those are fixed.
 
+      - name: Location contract fixtures
+        run: npm run check:location-contract
+
       - name: Production build
         run: npm run build

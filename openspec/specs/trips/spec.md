@@ -10,9 +10,11 @@ Lets visitors open a durable trip detail page from `GET /trips/{id}` with days/s
 
 The system MUST provide trip detail at `/trips/{id}`. Guests who own the session MUST be able to view (Optional + ownership). The route MUST NOT be wrapped in required-auth. Durable day/stop data MUST come from `GET /api/v1/trips/{trip_id}` as an API envelope whose `data` matches generated `TripOut`. The system MUST NOT treat the planner SSE itinerary blob as the long-term trip model. The trip page module MUST NOT call the JSON gateway, `fetch`, Query hooks, or MapLibre init directly — it MUST mount trip UI only.
 
+When `TripPlaceOut` objects include `stop_status`, the day timeline and the map MUST treat only `confirmed` and `user_added` as routed stops, ordered by `order_in_day`. `suggested` rows MUST render in a separate list on the trip and MUST NOT render as route markers. `removed` rows MUST NOT render on the timeline or the map. Choosing a suggested row MUST add it only through the existing day add-stop control. When `stop_status` is absent, every place in `places` MUST remain a routed stop, grouped by `day_number` and ordered by `order_in_day`.
+
 #### Scenario: Owned trip opens with days and stops
 
-- **WHEN** a visitor opens `/trips/{id}` for a trip they may access and the API returns `TripOut` with places
+- **WHEN** a visitor opens `/trips/{id}` for a trip they may access and the API returns `TripOut` with places and no `stop_status`
 - **THEN** days and stops are shown grouped by `day_number` and ordered by `order_in_day`, and the network shows `GET /api/v1/trips/{id}` with credentials
 
 #### Scenario: Trip page is not login-gated
@@ -24,6 +26,10 @@ The system MUST provide trip detail at `/trips/{id}`. Guests who own the session
 
 - **WHEN** `/trips/{id}` renders trip UI
 - **THEN** the page module does not call the JSON gateway, `fetch`, Query hooks, or MapLibre init directly
+
+#### Scenario: Suggestions stay off the route
+- **WHEN** trip GET returns places whose `stop_status` values include `suggested` and `confirmed`
+- **THEN** the day timeline and map markers show the confirmed places only, and the suggested place appears in the suggestion list
 
 ### Requirement: Empty places and missing narrative stay honest
 
@@ -296,3 +302,303 @@ Trip detail MUST show a Stay section on an accessible trip. While public fronten
 - **WHEN** a visitor opens an accessible trip
 - **THEN** the page has no flights section and no flight prices
 
+### Requirement: Marker and card share one selection
+The trip page MUST keep a selection of at most one stop, identified by `place_id` and `trip_place_id` from the server payload. Activating a routed stop card MUST highlight the GeoJSON point with that `place_id`. Activating that point MUST highlight the card and scroll it into view. Selection MUST NOT invent a coordinate. Clearing the selection MUST leave the day list and the map features in place.
+
+#### Scenario: Card selects the marker
+- **WHEN** the visitor activates a routed stop card
+- **THEN** the map highlights the point whose `place_id` equals that card and no new GeoJSON is synthesized
+
+#### Scenario: Marker selects the card
+- **WHEN** the visitor activates a point feature
+- **THEN** the stop card with the same `place_id` and `trip_place_id` is highlighted and scrolled into view
+
+### Requirement: Day highlight dims other days
+The visitor MUST be able to highlight one day. While a day is highlighted, that day's points and its LineString MUST use the active style and every other day's points and lines MUST use a dimmed style. Highlight MUST NOT remove features from the source and MUST NOT create a LineString.
+
+#### Scenario: Highlight keeps every feature
+- **WHEN** the visitor highlights day 1 on a trip whose GeoJSON also has day 2
+- **THEN** day 1 is emphasized, day 2 is dimmed, and both days' features are still in the map source
+
+### Requirement: Edits refresh the list and the map together
+A successful reorder, remove, add, or reoptimize MUST invalidate the trip detail query and the geojson query for that id, and the next render MUST use those refetched payloads. The client MUST NOT patch marker coordinates from the mutation body alone. When the loaded trip includes `version`, those edit calls MUST send `If-Match` with that version. When `version` is absent, the calls MUST omit `If-Match`. A response 409 with code `trip_version_conflict` MUST refetch the trip and geojson and MUST NOT apply the rejected body. The UI MUST show conflict copy that is distinct from a 422 validation toast.
+
+#### Scenario: Successful reorder refreshes both surfaces
+- **WHEN** an owner reorder returns 200
+- **THEN** the day list order and the map features both come from a refetch of the trip and its geojson
+
+#### Scenario: Versioned edit sends If-Match
+- **WHEN** the loaded trip includes `version` and the owner reoptimizes
+- **THEN** the request includes `If-Match` for that version
+
+#### Scenario: Conflict refetches and does not keep the stale order
+- **WHEN** an edit returns 409 `trip_version_conflict`
+- **THEN** conflict copy is shown, the trip and geojson are refetched, and the rejected order is not what the list shows
+
+### Requirement: Missing road geometry stays points with an honest caption
+When GeoJSON has points and no LineString, the map MUST render points only and MUST show caption copy that the road line is unavailable. A LineString whose `geometry_provenance` is `osrm` MUST render as the road route and MUST NOT show that unavailable caption. The client MUST ignore any other provenance value as a reason to draw a line. The client MUST NOT synthesize a LineString from point coordinates for `haversine_estimate`, `none`, or a missing property.
+
+#### Scenario: Point-only collection shows the caption
+- **WHEN** geojson returns Point features and no LineString
+- **THEN** markers are shown, no route is drawn, and the caption says the road line is unavailable
+
+#### Scenario: OSRM line has no unavailable caption
+- **WHEN** geojson includes a LineString with `geometry_provenance` equal to `osrm`
+- **THEN** that line is painted and the unavailable-road caption is not shown
+
+### Requirement: Selection helpers are tested without a new package
+Pure helpers for matching a feature to a stop, splitting routed and suggested places, choosing the day highlight filter, and choosing the road caption MUST be covered by `node --test`. The suite MUST NOT require a new dependency in `package.json`. A helper MUST treat a missing `stop_status` as routed. A helper MUST treat missing provenance plus a LineString as a road line, so flag-off GeoJSON still paints.
+
+#### Scenario: Missing status stays routed
+- **WHEN** the split helper receives places with no `stop_status`
+- **THEN** every place is routed and the suggestion list is empty
+
+#### Scenario: Flag-off line is still a road
+- **WHEN** the caption helper receives a LineString that has no `geometry_provenance`
+- **THEN** it does not ask for the unavailable-road caption
+
+### Requirement: Stay block lists suggestions or the current empty copy
+The trip page Stay block MUST read `GET /api/v1/trips/{trip_id}/stays` with credentials and an abort signal. Each suggestion MUST show its name, its distance, the words for unknown price, and the words for unknown availability. The block MUST NOT render a price, a rating, or a booking link. When the list is empty, or the read fails, the block MUST show the copy "Stays are unavailable." and MUST leave the day list usable. A suggestion MUST NOT be drawn as a map marker and MUST NOT be added to the route except through the existing add-stop control. Guide-agent rows with `stop_status` `suggested` MUST stay on their existing suggestion list.
+
+#### Scenario: Suggestions render without a booking link
+- **WHEN** the stays read returns one suggestion
+- **THEN** the Stay block shows that name, a distance, unknown price, and unknown availability, and it shows no booking link
+
+#### Scenario: Empty stays keep today's copy
+- **WHEN** the stays read returns an empty list
+- **THEN** the Stay block shows "Stays are unavailable."
+
+#### Scenario: A failed stays read does not blank the trip
+- **WHEN** the stays read fails
+- **THEN** the day list remains and the Stay block shows "Stays are unavailable."
+
+### Requirement: Use as trip base confirms one suggestion
+When the stays list is non-empty, each suggestion MUST offer a control that posts `POST /api/v1/trips/{trip_id}/stays/{place_id}/base` with credentials and an abort signal. The control MUST be absent when the list is empty. On success the page MUST refetch the trip and its GeoJSON. On failure the page MUST show the error and MUST keep the trip that was already loaded. The control MUST NOT call generate.
+
+#### Scenario: Confirm refetches the trip
+- **WHEN** the visitor uses the control and the post succeeds
+- **THEN** the client refetches `GET /api/v1/trips/{trip_id}` and the trip GeoJSON
+
+#### Scenario: Confirm failure keeps the current trip
+- **WHEN** the confirm post fails
+- **THEN** the loaded trip stays on screen and the error is visible
+
+### Requirement: A routed stop shows a credited photo or the gradient
+The trip page MUST read `GET /api/v1/trips/{trip_id}/media` with credentials and an abort signal. Every routed stop card MUST contain one media slot whose size is fixed for the viewport and never depends on the media result. The slot MUST be in exactly one of three states. While the media read is pending it MUST show a loading placeholder. When the media list for that stop has a usable item it MUST show that image and its credit. In every other case it MUST show the category tile: the category gradient with its icon, labelled as a category illustration and not as a photograph of the venue. A usable item has a non-empty attribution and an `https` URL with no embedded credentials. The slot MUST fall back to the category tile when the image fails to load or when the media read fails. The page MUST NOT treat a gradient or any other stock image as a photo of that place. The page MUST NOT read a media field from `PlaceOut`. Suggested and removed rows MUST NOT look up media. Narrative text MUST still render only through the existing markdown path.
+
+#### Scenario: Credited photo is visible
+- **WHEN** trip media returns one item with an `https` URL and an attribution for a routed stop
+- **THEN** that stop's slot shows the image and the credit text
+
+#### Scenario: Empty media keeps the gradient
+- **WHEN** trip media returns an empty list for a routed stop
+- **THEN** that stop's slot shows the category tile and no photo credit
+
+#### Scenario: Missing attribution is not shown as a photo
+- **WHEN** trip media returns an item with a URL and a blank attribution
+- **THEN** that stop's slot shows the category tile
+
+#### Scenario: A non-https URL is not shown
+- **WHEN** trip media returns an item whose URL is `http` or contains credentials
+- **THEN** that stop's slot shows the category tile and the browser does not request that URL
+
+#### Scenario: Image failure keeps the gradient
+- **WHEN** the image fails to load, including after the single original-file fallback
+- **THEN** that stop's slot shows the category tile
+
+#### Scenario: Pending media reserves the same space
+- **WHEN** the media read has not finished
+- **THEN** each routed stop shows the loading placeholder in a slot of the same size it will have afterwards
+
+#### Scenario: The list does not shift when media arrives
+- **WHEN** the media read finishes and some stops get photos while others keep the tile
+- **THEN** no stop card changes height and the scroll position of the list does not move
+
+#### Scenario: A failed media read leaves a usable trip
+- **WHEN** the media read fails or times out
+- **THEN** every routed stop shows the category tile, no error toast or blocking panel appears, and the day list stays usable
+
+### Requirement: New wire types come from OpenAPI
+The stays and media types MUST come from `types/generated/api.d.ts` after `npm run gen:types`. The generated file MUST NOT be hand-edited. The trip page MUST NOT send a field that OpenAPI does not define.
+
+#### Scenario: Types are generated
+- **WHEN** the OpenAPI document includes the stays and media schemas
+- **THEN** the client types for those payloads are the generated types
+
+### Requirement: A stored anchor is labeled apart from the route start
+
+When `GET /api/v1/trips/{id}` returns `discovery_anchor` and `search_area`, the trip page MUST show the anchor's canonical name and MUST show the route start from `preferences.base_lat` and `preferences.base_lng` when those numbers exist, otherwise the destination center, as a separate fact. The page MUST NOT draw the search area on the map and MUST NOT invent coordinates for it. When those two keys are absent, the trip page MUST look as it does today.
+
+#### Scenario: A located trip names both facts
+
+- **WHEN** the trip payload includes a discovery anchor whose coordinates differ from the preference base
+- **THEN** the page shows the anchor name and a separate route-start label, and the map is unchanged aside from the existing route
+
+#### Scenario: A legacy trip page does not grow
+
+- **WHEN** the trip payload has no `discovery_anchor` key and no `search_area` key
+- **THEN** the page does not show an anchor line or a search-area line
+
+### Requirement: Trip hero shows one credited area or stop photo, or no photo claim
+The top of the trip detail MUST show a hero area of fixed size. The hero MUST choose its picture in this order: first the destination's area photo when it is not a stock photo; then the photo of the first routed stop, in day and stop order, that has a usable media item; then the destination's area photo when it is a stock photo; then none. An area photo MUST be captioned with the area name and the credit. A stop photo MUST be captioned with that stop's name and the credit. A stock photo MUST also carry the visible label required by the stock requirement. When there is no photo, while media is pending, or when the image fails, the hero MUST show a category gradient banner that makes no claim of being a photograph and no photo caption. The hero MUST NOT show any image that the API did not return for this trip's destination or its stops, and MUST NOT change size when media arrives. The hero MUST NOT show a lower-ranked photo and later replace it with a higher-ranked one: while the area read is pending the hero MUST NOT choose a stop photo or a stock photo, and an area stock photo MUST NOT be chosen until the trip media read has settled. A failed read counts as settled with no photo.
+
+#### Scenario: Area photo wins over a stop photo
+- **WHEN** the area read returns a Wikimedia photo and day 1 stop 2 also has usable media
+- **THEN** the hero shows the area photo captioned with the area name and credit
+
+#### Scenario: Hero shows the first credited stop photo
+- **WHEN** the area read returns no items and day 1 stop 2 and day 2 stop 1 both have usable media
+- **THEN** the hero shows the day 1 stop 2 photo with that stop's name and credit
+
+#### Scenario: Real stop photo beats stock
+- **WHEN** the area read returns only a stock photo and a routed stop has usable media
+- **THEN** the hero shows the stop photo, not the stock photo
+
+#### Scenario: Stock photo is the last photo choice
+- **WHEN** the area read returns a stock photo and no routed stop has usable media
+- **THEN** the hero shows the stock photo with the stock label
+
+#### Scenario: No usable photo keeps a banner
+- **WHEN** the area read returns no items and no routed stop has a usable media item
+- **THEN** the hero shows the gradient banner without a photo caption
+
+#### Scenario: No downgrade swap
+- **WHEN** the trip media read has returned a stop photo and the area read is still pending
+- **THEN** the hero keeps showing the loading banner, and when the area photo arrives it is shown, and the stop photo is never shown first
+
+#### Scenario: Area read failure falls through
+- **WHEN** the area read fails after its retry and a routed stop has usable media
+- **THEN** the hero shows the stop photo and no error message appears
+
+#### Scenario: Hero image failure shows the banner
+- **WHEN** the hero image fails to load
+- **THEN** the hero shows the gradient banner at the same size
+
+### Requirement: Provider images load at a standard thumbnail width
+When a photo URL is a Wikimedia Commons original (host `upload.wikimedia.org`, path under `/wikipedia/commons/` and not already a thumbnail), the client MUST request Wikimedia's thumbnail for it instead of the original. The requested width MUST be the smallest of 250, 330, 500, 960, 1280, 1920 that covers the displayed size at the device pixel ratio, and MUST NOT be any other width. Tracking query parameters on the original URL MUST NOT be sent on the thumbnail request. For a file type without a raster thumbnail rule, the client MUST request the original URL unchanged. A URL on any other host MUST be requested unchanged. If a thumbnail request fails, the client MUST try the original URL once and then show the category tile. Image bytes MUST come from the provider and MUST NOT be requested through the API origin.
+
+#### Scenario: A phone-size slot gets a small thumbnail
+- **WHEN** a stop slot displays at 144 CSS pixels wide on a 2x display
+- **THEN** the browser requests the 330 px Wikimedia thumbnail for that file, not the original
+
+#### Scenario: The hero gets a larger standard width
+- **WHEN** the hero displays at 720 CSS pixels wide on a 1x display
+- **THEN** the browser requests the 960 px thumbnail
+
+#### Scenario: Never a non-standard width
+- **WHEN** any Wikimedia photo is displayed at any viewport width
+- **THEN** every requested thumbnail width is one of the standard widths
+
+#### Scenario: Other hosts are unchanged
+- **WHEN** a usable item has an `https` URL on a host other than `upload.wikimedia.org`
+- **THEN** the browser requests that URL as given
+
+#### Scenario: Thumbnail failure falls back once
+- **WHEN** the thumbnail request fails
+- **THEN** the browser requests the original URL once, and if that also fails the slot shows the category tile
+
+### Requirement: Photos load without blocking or jumping the page
+Photos below the first screen MUST load lazily and decode off the main path. The hero image MUST be requested with high priority. A photo MUST fade in over its placeholder or tile rather than appear abruptly. The itinerary text, the day list, and the map MUST be usable before any photo has loaded.
+
+#### Scenario: Off-screen photos are not requested early
+- **WHEN** the trip page opens and a stop's slot is far below the first screen
+- **THEN** that stop's image is not requested until it nears the viewport
+
+#### Scenario: Text is usable before photos
+- **WHEN** the media read is slow
+- **THEN** stop names, times, and notes are readable and selectable while the placeholders show
+
+### Requirement: Photo credits and alt text are honest plain text
+Every photo shown MUST have a visible caption with the provider's source label and the attribution, with no hover needed: `wikimedia` as "Wikimedia Commons", `osm` as "OpenStreetMap", `opentripmap` as "OpenTripMap", and any other source shown by attribution alone. A `pexels` item has no source label because its attribution already names Pexels. The caption and attribution MUST render as plain text and MUST NOT render as HTML. The image alt text MUST NOT state that the image is a photograph of that exact venue, and an area photo's alt text MUST NOT state that it is a photograph of the destination's exact location. A stock photo's alt text MUST say it is a stock photo. A long attribution MUST be cut visually without hiding the source label, and the full text MUST remain available to assistive technology.
+
+#### Scenario: Caption shows source and credit
+- **WHEN** a Wikimedia item has attribution "Jane Doe"
+- **THEN** the caption reads "Wikimedia Commons · Jane Doe" as text
+
+#### Scenario: Stock caption has no duplicate provider name
+- **WHEN** a `pexels` item has attribution "Photo by Jane Doe on Pexels"
+- **THEN** the caption reads "Photo by Jane Doe on Pexels" and does not repeat "Pexels" as a separate label
+
+#### Scenario: Markup in a credit is not rendered
+- **WHEN** an attribution contains angle brackets or a script tag
+- **THEN** it appears as literal text and nothing executes
+
+#### Scenario: Alt text makes no exact-venue claim
+- **WHEN** a photo is shown for a stop named "Asad Gate"
+- **THEN** the alt text does not say it is a photo of Asad Gate
+
+#### Scenario: Area alt text names the area as context only
+- **WHEN** an area photo is shown for the area "Dhaka"
+- **THEN** the alt text reads like "Image from Wikimedia Commons related to Dhaka" and does not say it is a photo of an exact place
+
+#### Scenario: Stock alt text says stock
+- **WHEN** a stock photo is shown for the area "Dhaka"
+- **THEN** the alt text says it is a stock photo related to Dhaka
+
+### Requirement: Trip media is a quiet, cached enhancement
+The trip media read MUST be treated as optional. A successful result MUST be reused for a period instead of being refetched on every focus change. A failed read MUST NOT raise a toast, MUST NOT replace any part of the trip page with an error panel, and MUST NOT block the other trip reads. The read MUST keep at most one bounded retry.
+
+#### Scenario: Focus does not refetch photos
+- **WHEN** the visitor switches away from the tab and back shortly after photos loaded
+- **THEN** the media read is not repeated
+
+#### Scenario: Failure is silent
+- **WHEN** the media read fails after its one retry
+- **THEN** the page shows category tiles and the hero banner and no error message about photos
+
+### Requirement: The destination area photo read is quiet, cached, and keyed by destination
+The trip detail MUST read the area photo through the API client for the trip's `destination_id`, once per destination for a period instead of on every focus change, and MUST pass an abort signal so leaving the page cancels it. The read MUST be treated as optional: a failed read MUST NOT raise a toast, MUST NOT replace any part of the trip page with an error panel, MUST NOT block the trip, route, or stop media reads, and MUST keep at most one bounded retry. The read MUST NOT be sent when the trip has no destination id. The client MUST NOT invent an area name or photo when the read returns none.
+
+#### Scenario: One read per destination
+- **WHEN** the visitor opens two trips to the same destination in one session
+- **THEN** the area photo read is made once
+
+#### Scenario: Focus does not refetch
+- **WHEN** the visitor leaves the tab and returns shortly after the hero loaded
+- **THEN** the area read is not repeated
+
+#### Scenario: Failure is silent
+- **WHEN** the area read fails after its one retry
+- **THEN** the trip page shows no photo error, and the hero uses the next choice in its order
+
+#### Scenario: Leaving cancels the read
+- **WHEN** the visitor navigates away while the area read is in flight
+- **THEN** the request is aborted
+
+### Requirement: Stock photos are labelled and never presented as the destination itself
+A photo whose `source` is `pexels` MUST show a visible "Stock photo" label on the hero in addition to its credit. The caption of a stock photo MUST use the area name only as context, and the hero MUST NOT describe it as the place's own or exact photo. A stock photo MUST NOT be shown on a stop slot.
+
+#### Scenario: Stock label on the hero
+- **WHEN** the hero shows a `pexels` photo
+- **THEN** a visible "Stock photo" label and the plain-text credit are shown with it
+
+#### Scenario: No stock label on a real photo
+- **WHEN** the hero shows a Wikimedia photo
+- **THEN** no "Stock photo" label is shown
+
+#### Scenario: Stock never on a stop slot
+- **WHEN** a trip media item for a stop has source `pexels`
+- **THEN** the stop slot shows the category tile, not that image
+
+### Requirement: Hero loading is stable, continuous, and readable
+The hero MUST keep one aspect ratio and size from first paint, so a late or failed photo never moves the page. The category gradient MUST be the base layer for the hero's whole life, with a soft shimmer while photos are pending, and a photo MUST fade in over it. The hero image MUST be requested immediately with high fetch priority, and MUST declare accurate `sizes` for the box it fills. The caption MUST sit on a scrim that keeps the text readable on a bright photo. When the visitor prefers reduced motion, the shimmer and the fade MUST NOT animate. The itinerary text, the day list, and the map MUST be usable before the hero photo has loaded.
+
+#### Scenario: No layout shift
+- **WHEN** the hero photo arrives after the page has rendered
+- **THEN** the hero box keeps the same size and the content below does not move
+
+#### Scenario: Photo fades over the gradient
+- **WHEN** the hero photo finishes loading
+- **THEN** it fades in over the gradient base instead of replacing it abruptly
+
+#### Scenario: Reduced motion
+- **WHEN** the visitor prefers reduced motion
+- **THEN** the shimmer does not animate and the photo appears without a fade
+
+#### Scenario: Caption is readable
+- **WHEN** the hero photo is bright
+- **THEN** the caption text stays legible against its scrim
+
+#### Scenario: Text before photo
+- **WHEN** the area read is slow
+- **THEN** the itinerary text, day list, and map are usable while the hero shows its loading banner

@@ -40,3 +40,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Local Graphify output if extract is ever run inside this repo.
+# The shared graph lives at the tripplanner/ parent, not here.
+graphify-out/

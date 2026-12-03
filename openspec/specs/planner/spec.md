@@ -8,7 +8,7 @@ Lets guests compose a plan request and run abortable planner generate as a POST 
 
 ### Requirement: Guests can compose on generate without a login wall
 
-The system MUST provide a compose surface at `/generate`. Guests MUST be able to open it (no required-auth wrapper). `destination_id` MUST come from the `destination` query parameter already written by home selection. The compose payload MUST match generated `PlanRequest`: required `destination_id` and `raw_input`, optional `days`, `base_lat`, `base_lng`, and `accommodation_label`. The system MUST NOT invent extra fields.
+The system MUST provide a compose surface at `/generate`. Guests MUST be able to open it (no required-auth wrapper). `destination_id` MUST come from the `destination` query parameter already written by home selection. The compose payload MUST match generated `PlanRequest`: required `destination_id` and `raw_input`, optional `days`, `base_lat`, `base_lng`, and `accommodation_label`. Optional `discovery_anchor` and `radius_km` MUST be sent only when the visitor has selected an anchor and `POST /api/v1/locations/search` did not return 404. The system MUST NOT invent any other field. The system MUST NOT copy `discovery_anchor` latitude or longitude into `base_lat` or `base_lng`.
 
 #### Scenario: Guest opens compose with a destination
 
@@ -19,6 +19,11 @@ The system MUST provide a compose surface at `/generate`. Guests MUST be able to
 
 - **WHEN** a guest opens `/generate` while unauthenticated
 - **THEN** the page loads without a login wall
+
+#### Scenario: Flag-off search keeps today's body
+
+- **WHEN** `POST /api/v1/locations/search` returns 404 and the visitor submits a valid compose
+- **THEN** the generate body has no `discovery_anchor` and no `radius_km`, and `base_lat` and `base_lng` stay null unless the visitor had already set a base
 
 ### Requirement: Invalid or missing compose does not start generate
 
@@ -36,7 +41,7 @@ Client-invalid compose MUST show visible field errors and MUST NOT request `POST
 
 ### Requirement: Generate is abortable POST SSE not EventSource or JSON envelope
 
-Starting generate MUST `POST /api/v1/planner/generate` with credentials included, `Accept: text/event-stream`, and a JSON `PlanRequest` body. The request MUST be abortable by aborting the underlying HTTP fetch (unmount, route change, and explicit Cancel). The system MUST parse `event:` / `data:` frames. The system MUST NOT use browser `EventSource`. The system MUST NOT send this POST through the JSON envelope client (that client times out and JSON-parses the body). The system MUST NOT auto-retry a full generate without explicit user action. Unknown event names MUST be ignored. The generate limiter is 10/min; HTTP 429 or API code `rate_limit_exceeded` MUST show the existing error toast and briefly disable submit (about 2 seconds).
+Starting generate MUST `POST /api/v1/planner/generate` with credentials included, `Accept: text/event-stream`, a JSON `PlanRequest` body, and an `Idempotency-Key` header (1–128 characters) for that intentional submit. The request MUST be abortable by aborting the underlying HTTP fetch (unmount, route change, and explicit Cancel). The system MUST parse `event:` / `data:` frames. The system MUST NOT use browser `EventSource`. The system MUST NOT send this POST through the JSON envelope client (that client times out and JSON-parses the body). The system MUST NOT auto-retry a full generate without explicit user action. Unknown event names MUST be ignored. The generate limiter is 10/min; HTTP 429 or API code `rate_limit_exceeded` MUST show the existing error toast and briefly disable submit (about 2 seconds).
 
 #### Scenario: Valid submit starts generate
 
@@ -52,6 +57,11 @@ Starting generate MUST `POST /api/v1/planner/generate` with credentials included
 
 - **WHEN** generate returns 429 or `rate_limit_exceeded` before a stream
 - **THEN** an error toast is shown, submit is briefly disabled, and the system MUST NOT auto-retry generate
+
+#### Scenario: Submit includes Idempotency-Key
+
+- **WHEN** compose is valid and the visitor submits
+- **THEN** the POST includes `Idempotency-Key` with length between 1 and 128
 
 ### Requirement: Pre-stream destination-not-ready is a JSON gate not SSE
 
@@ -128,7 +138,7 @@ SSE `error`, including `generation_timeout` and `graph_recursion_limit`, MUST sh
 
 ### Requirement: Clarification is a fresh generate not a resume
 
-`clarification_needed` is terminal and MUST NOT be treated as an error toast. The system MUST show the question inline (not a page-blocking modal) and MUST keep the original `raw_input` visible. On answer submit, the system MUST set `raw_input` to the original input, a newline, then the answer, and MUST start a **new** `POST /api/v1/planner/generate` with a new abort controller and progress reset to empty. The system MUST NOT call a resume endpoint.
+`clarification_needed` is terminal and MUST NOT be treated as an error toast. The system MUST show the question inline (not a page-blocking modal) and MUST keep the original `raw_input` visible. On answer submit, the system MUST set `raw_input` to the original input, a newline, then the answer, and MUST start a **new** `POST /api/v1/planner/generate` with a new abort controller, a new `Idempotency-Key`, and progress reset to empty. The system MUST NOT call a resume endpoint.
 
 Clarification `data` is not a generated schema. The system MUST parse JSON and prefer a `question` string when present; otherwise it MUST use a conservative string from known keys.
 
@@ -142,6 +152,11 @@ Clarification `data` is not a generated schema. The system MUST parse JSON and p
 - **WHEN** the visitor submits a clarification answer
 - **THEN** a new `POST /api/v1/planner/generate` is sent whose `raw_input` contains the original text, a newline, and the answer, and progress starts from empty
 
+#### Scenario: Clarification answer uses a new Idempotency-Key
+
+- **WHEN** the visitor submits a clarification answer
+- **THEN** the new POST uses an `Idempotency-Key` that differs from the prior generate's key
+
 ### Requirement: Generate page does not own HTTP
 
 The generate page MUST compose planner UI only. It MUST NOT call the JSON gateway, MUST NOT call `fetch` for generate, and MUST NOT use `EventSource`. Destinations MUST NOT import the planner stream client. Planner MUST NOT import destinations HTTP. Invalidating readiness by key tuple from the planner hook is allowed.
@@ -150,3 +165,43 @@ The generate page MUST compose planner UI only. It MUST NOT call the JSON gatewa
 
 - **WHEN** `/generate` renders compose (and later progress or clarification)
 - **THEN** the page module does not call the JSON gateway, `fetch`, or `EventSource` directly
+
+### Requirement: Compose shows a location panel when search is available
+
+When `POST /api/v1/locations/search` succeeds, `/generate` MUST show a candidate list. Each row MUST show the candidate's location type in words (city, neighborhood, landmark, poi, address, or the other returned type). Choosing a row MUST call `POST /api/v1/locations/resolve` with that candidate's `provider` and `provider_id`. The panel MUST show the selected anchor's name apart from the route start. The route start MUST be described as the destination center when `base_lat` and `base_lng` are empty. A radius control MUST be editable when the preview strategy is `radius` or the selection is a map pin, and MUST NOT be editable when the strategy is `city_boundary` or `admin_boundary`. Preview MUST call `POST /api/v1/locations/search-area` and MUST show the strategy, the radius when present, whether fallback was used, and the description as text. The panel MUST NOT mount a new map. HTTP 429 MUST briefly disable the panel controls and MUST surface the existing rate-limit toast. The calls MUST include credentials and MUST be abortable.
+
+Home and explore MUST keep using `GET /api/v1/destinations/resolve` to choose a destination. They MUST NOT call the location routes.
+
+#### Scenario: Candidates show their type
+
+- **WHEN** location search returns a city and a landmark
+- **THEN** the list shows both names and a visible type label for each
+
+#### Scenario: A picked landmark is not written into the trip base
+
+- **WHEN** the visitor selects a landmark and submits generate
+- **THEN** `discovery_anchor` is that landmark, `base_lat` and `base_lng` remain null, and the panel text says the route starts at the destination center
+
+#### Scenario: A city boundary does not offer a radius edit
+
+- **WHEN** the search-area preview strategy is `city_boundary`
+- **THEN** the radius control is not editable and the description text is shown
+
+#### Scenario: A map pin radius is editable
+
+- **WHEN** the visitor sets a map pin and a radius
+- **THEN** the preview request includes that radius and the panel shows the returned description
+
+#### Scenario: Home intake is unchanged
+
+- **WHEN** a guest searches on home
+- **THEN** the page still calls `GET /api/v1/destinations/resolve` and does not call `/api/v1/locations/search`
+
+### Requirement: Location envelopes are checked without a new dependency
+
+The repository MUST keep fixture JSON for a search resolution, a confirmed resolve, a search area, a trip with the two new keys, and a trip without those keys. A Node script MUST fail if a fixture is missing a required field from that contract. CI MUST run that script. The script MUST NOT add an npm dependency. Generated API types MUST be produced by `npm run gen:types` and MUST NOT be hand-edited.
+
+#### Scenario: A fixture missing the type label fails the script
+
+- **WHEN** the search fixture omits `location_type` on a candidate
+- **THEN** the contract script exits non-zero

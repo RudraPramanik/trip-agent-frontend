@@ -19,6 +19,10 @@ import {
 import { useNarrativeStore } from "@/store/narrative";
 import { ClarificationForm } from "./clarification-form";
 import {
+  LocationPanel,
+  type LocationSelection,
+} from "./location-panel";
+import {
   isDestinationNotReady,
   isGenerateRateLimited,
   usePlannerGenerate,
@@ -50,9 +54,11 @@ function emptyToNullNumber(value: string | undefined): number | null {
 function toPlanRequest(
   values: ComposeValues,
   destinationId: string,
+  location: LocationSelection | null,
+  locationPanelOff: boolean,
 ): PlanRequest {
   const accommodation = values.accommodation_label?.trim() ?? "";
-  return {
+  const body: PlanRequest = {
     destination_id: destinationId,
     raw_input: values.raw_input.trim(),
     days: emptyToNullNumber(values.days),
@@ -60,6 +66,18 @@ function toPlanRequest(
     base_lng: null,
     accommodation_label: accommodation === "" ? null : accommodation,
   };
+  if (!locationPanelOff && location) {
+    body.discovery_anchor = location.discovery_anchor;
+    const strategy = location.searchArea?.strategy;
+    const omitRadius =
+      strategy === "city_boundary" ||
+      strategy === "admin_boundary" ||
+      strategy === "polygon";
+    if (!omitRadius && location.radius_km !== null) {
+      body.radius_km = location.radius_km;
+    }
+  }
+  return body;
 }
 
 function homeReadinessHref(destinationId: string, placeLabel?: string): string {
@@ -85,6 +103,9 @@ function ComposeForm({ destinationId, placeLabel }: ComposeFormProps) {
   const [rateLimited, setRateLimited] = useState(false);
   const [streamError, setStreamError] = useState<string | null>(null);
   const [missingTripId, setMissingTripId] = useState(false);
+  const [locationSelection, setLocationSelection] =
+    useState<LocationSelection | null>(null);
+  const [locationPanelOff, setLocationPanelOff] = useState(false);
   const {
     register,
     handleSubmit,
@@ -165,7 +186,9 @@ function ComposeForm({ destinationId, placeLabel }: ComposeFormProps) {
     setStreamError(null);
     setMissingTripId(false);
     handledTerminalRef.current = null;
-    void generate.start(toPlanRequest(values, destinationId));
+    void generate.start(
+      toPlanRequest(values, destinationId, locationSelection, locationPanelOff),
+    );
   };
 
   const handleClarificationSubmit = (request: PlanRequest) => {
@@ -175,7 +198,12 @@ function ComposeForm({ destinationId, placeLabel }: ComposeFormProps) {
     void generate.start(request);
   };
 
-  const currentPlanRequest = toPlanRequest(getValues(), destinationId);
+  const currentPlanRequest = toPlanRequest(
+    getValues(),
+    destinationId,
+    locationSelection,
+    locationPanelOff,
+  );
   const clarificationQuestion =
     clarificationNeeded && generate.lastEvent
       ? parseClarificationQuestion(generate.lastEvent.data)
@@ -264,13 +292,23 @@ function ComposeForm({ destinationId, placeLabel }: ComposeFormProps) {
       ) : null}
 
       <section className="rounded-2xl border border-border/80 bg-card p-5 shadow-sm sm:p-6">
-        <div className="mb-5 space-y-1">
+          <div className="mb-5 space-y-1">
           <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
             Destination
           </p>
           <p className="font-heading text-xl font-semibold tracking-tight">
             {destinationHeading}
           </p>
+        </div>
+        <div className="mb-5">
+          <LocationPanel
+            destinationLabel={destinationHeading}
+            initialQuery={placeLabel?.trim() ?? ""}
+            enabled
+            disabled={submitDisabled}
+            onSelectionChange={setLocationSelection}
+            onPanelOffChange={setLocationPanelOff}
+          />
         </div>
         <form
           className="flex flex-col gap-5"

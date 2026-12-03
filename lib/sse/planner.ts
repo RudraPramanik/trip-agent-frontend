@@ -3,6 +3,12 @@ import { parseErrorResponse } from "@/lib/api/client";
 import { ApiError, NetworkError } from "@/lib/api/errors";
 import type { components, paths } from "@/types/generated/api";
 
+export {
+  formatCapacityReachedCopy,
+  GENERATION_CAPACITY_REACHED,
+  parseStreamError,
+} from "./stream-error";
+
 type PlanRequest = components["schemas"]["PlanRequest"];
 
 export const GENERATE_PATH = "/api/v1/planner/generate" satisfies keyof paths;
@@ -75,21 +81,6 @@ export function parseItineraryDone(data: string): {
   } catch {
     return { tripId: null, days: [] };
   }
-}
-
-export function parseStreamError(data: string): string {
-  try {
-    const parsed = JSON.parse(data) as Record<string, unknown>;
-    if (typeof parsed.message === "string" && parsed.message.trim()) {
-      return parsed.message;
-    }
-    if (typeof parsed.code === "string" && parsed.code.trim()) {
-      return parsed.code;
-    }
-  } catch {
-    // fall through
-  }
-  return "Generation failed";
 }
 
 function isAbortError(error: unknown): boolean {
@@ -165,10 +156,17 @@ async function throwPreStreamError(res: Response): Promise<never> {
   });
 }
 
+export type GeneratePlannerOptions = {
+  signal: AbortSignal;
+  /** Client Idempotency-Key (1–128). Required for intentional submits. */
+  idempotencyKey: string;
+};
+
 export async function* generatePlanner(
   request: PlanRequest,
-  signal: AbortSignal,
+  options: GeneratePlannerOptions,
 ): AsyncGenerator<PlannerSseEvent> {
+  const { signal, idempotencyKey } = options;
   const url = `${getPublicApiUrl()}${GENERATE_PATH}`;
 
   let res: Response;
@@ -179,6 +177,7 @@ export async function* generatePlanner(
       headers: {
         Accept: "text/event-stream",
         "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey,
       },
       body: JSON.stringify(request),
       signal,
