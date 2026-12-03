@@ -35,3 +35,12 @@ export function getMapStyleUrl(): string | undefined {
   }
   return raw.replace(/\/+$/, "") || undefined;
 }
+
+/** Optional MapTiler satellite/hybrid style JSON; unset hides the trip map basemap toggle. */
+export function getMapSatelliteStyleUrl(): string | undefined {
+  const raw = process.env.NEXT_PUBLIC_MAP_SATELLITE_STYLE_URL?.trim();
+  if (!raw) {
+    return undefined;
+  }
+  return raw.replace(/\/+$/, "") || undefined;
+}

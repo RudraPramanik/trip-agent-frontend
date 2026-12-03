@@ -103,10 +103,11 @@ Do **not** use OSM public tiles as the production basemap. Google Maps JS stays 
 | Variable | Example | Notes |
 |----------|---------|--------|
 | `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | API origin, no trailing slash |
-| `NEXT_PUBLIC_MAP_STYLE_URL` | MapTiler style JSON URL (often includes `?key=…`) | **Recommended** basemap for real/staging/prod |
+| `NEXT_PUBLIC_MAP_STYLE_URL` | MapTiler style JSON URL (often includes `?key=…`) | **Recommended** street basemap for real/staging/prod |
+| `NEXT_PUBLIC_MAP_SATELLITE_STYLE_URL` | MapTiler hybrid or satellite style JSON URL | **Optional.** When set, trip map shows a street | satellite toggle (`map-basemap-toggle`). Unset = street only. Not Google Maps JS. |
 | (optional) OSM / local style URL | Public OSM-compatible style or raster tiles | **Development only** when MapTiler is unset |
 
-Prefer one style URL over scattering keys. If you build the MapTiler URL in code, a `NEXT_PUBLIC_MAPTILER_KEY` is acceptable — still FE-only. Never put MapTiler (or any tile) credentials in backend `.env`.
+Prefer style URLs over scattering keys. If you build the MapTiler URL in code, a `NEXT_PUBLIC_MAPTILER_KEY` is acceptable — still FE-only. Never put MapTiler (or any tile) credentials in backend `.env`. Basemap style URLs are independent of trip GeoJSON route overlays.
 
 **Never put in the frontend:** `DATABASE_URL`, `REDIS_URL`, `QDRANT_*`, `LLM_*`, `GEMINI_API_KEY`, `SECRET_KEY`, OAuth client secrets.
 
@@ -589,7 +590,7 @@ type TripLineFeature = {
 
 MapLibre: use Point features for markers; LineString features for day routes. Missing polylines → points only (never invent coordinates). Route overlay paint: light casing under a thicker high-contrast stroke so paths stay visible on MapTiler streets (OpenSpec `map-route-line-contrast`) — not thin blue that blends with basemap roads.
 
-**Sibling BE / parent:** Road geometry is produced by guideagent OpenSpec `hybrid-routing-trip-polylines` (`ROUTING_BACKEND=hybrid`). Parent vault change `cross-trip-route-polylines` routes cross-repo agents. FE OpenSpec for this awareness: `trip-route-polyline-map`. Basemap (`NEXT_PUBLIC_MAP_STYLE_URL`) is independent of route overlays. After BE hybrid ships, regenerate or reoptimize so GeoJSON gains LineStrings — do not synthesize routes from stop lat/lng.
+**Sibling BE / parent:** Road geometry is produced by guideagent OpenSpec `hybrid-routing-trip-polylines` (`ROUTING_BACKEND=hybrid`). Parent vault change `cross-trip-route-polylines` routes cross-repo agents. FE OpenSpec for this awareness: `trip-route-polyline-map`. Basemap (`NEXT_PUBLIC_MAP_STYLE_URL`, optional `NEXT_PUBLIC_MAP_SATELLITE_STYLE_URL`) is independent of route overlays; satellite toggle re-attaches GeoJSON after MapLibre `setStyle` (`map-basemap-toggle`). After BE hybrid ships, regenerate or reoptimize so GeoJSON gains LineStrings — do not synthesize routes from stop lat/lng.
 
 ---
 

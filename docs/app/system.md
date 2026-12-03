@@ -10,11 +10,11 @@ Next.js App Router (this repo **is** the app), React, TypeScript strict, Tailwin
 
 ## Env
 
-- `.env.example`: `NEXT_PUBLIC_API_URL` (required), optional `NEXT_PUBLIC_MAP_STYLE_URL` (MapTiler or other style JSON URL)
+- `.env.example`: `NEXT_PUBLIC_API_URL` (required), optional `NEXT_PUBLIC_MAP_STYLE_URL` (MapTiler street style JSON), optional `NEXT_PUBLIC_MAP_SATELLITE_STYLE_URL` (MapTiler hybrid/satellite; enables trip map toggle)
 - F6 needs **`NEXT_PUBLIC_API_URL` only** — no new FE API keys. Map style remains optional (F4). Reoptimize is a JSON POST; LLM keys stay on the API process
-- `lib/config.ts`: `getPublicApiUrl()` throws if missing; `getMapStyleUrl()` optional
+- `lib/config.ts`: `getPublicApiUrl()` throws if missing; `getMapStyleUrl()` / `getMapSatelliteStyleUrl()` optional
 - Copy to `.env.local` (not committed). If `localhost:8000` is not the Wandr API (IPv6/Docker collision), set `NEXT_PUBLIC_API_URL=http://127.0.0.1:8000`
-- Missing map style: development may use MapLibre demo/OSM-compatible fallback with helper text; production collapses the map (list-first)
+- Missing map style: development may use MapLibre demo/OSM-compatible fallback with helper text; production collapses the map (list-first). Satellite env unset → street only (no toggle). Google Maps JS is not used.
 
 ## HTTP
 
@@ -46,8 +46,8 @@ Next.js App Router (this repo **is** the app), React, TypeScript strict, Tailwin
 - `features/trips/day-narrative.tsx` — Option A overlay via `react-markdown` + `remark-gfm` only (no `rehype-raw` / `dangerouslySetInnerHTML`)
 - `features/trips/trip-forbidden.tsx` — guest session-mismatch vs authenticated ownership (viewer context via `useAuthMe`); guest path has **no** login CTA
 - `features/trips/trip-not-found.tsx` — 404 panel
-- `features/trips/trip-map.tsx` — MapLibre Client Component; Points + LineStrings from GeoJSON only; never invent coordinates; a missing line is not a client LineString; style/tile failure → collapse; OSM/demo fallback **dev only**. Selection lives in `trip-selection-store.ts` and highlights with layer paint. Backend sibling: `v83-slice-6-canonical-trip-map-guide`. This change: `v83-slice-6-6-trip-map-selection`.
-- **Route lines vs basemap:** `NEXT_PUBLIC_MAP_STYLE_URL` is tiles/style only. Day route LineStrings come from `GET /trips/{id}/geojson` after the API persists `TripPlace.polyline`. Sibling BE OpenSpec: `hybrid-routing-trip-polylines` (`ROUTING_BACKEND=hybrid`). Parent vault: `cross-trip-route-polylines`. Trips saved under haversine stay Point-only until regenerate or owner day reoptimize — do not synthesize crow-flies on the client. **Paint:** route overlay uses a thin white casing + rose high-contrast stroke (not a thick fill that can obscure MapTiler streets; `map-route-line-contrast`).
+- `features/trips/trip-map.tsx` — MapLibre Client Component; Points + LineStrings from GeoJSON only; never invent coordinates; a missing line is not a client LineString; style/tile failure → collapse; OSM/demo fallback **dev only**. Optional street | satellite toggle when `NEXT_PUBLIC_MAP_SATELLITE_STYLE_URL` is set (`map-basemap-toggle`); `setStyle` re-attaches GeoJSON. Selection lives in `trip-selection-store.ts` and highlights with layer paint. Backend sibling: `v83-slice-6-canonical-trip-map-guide`. Selection change: `v83-slice-6-6-trip-map-selection`.
+- **Route lines vs basemap:** `NEXT_PUBLIC_MAP_STYLE_URL` / optional `NEXT_PUBLIC_MAP_SATELLITE_STYLE_URL` are tiles/style only (not route geometry). Day route LineStrings come from `GET /trips/{id}/geojson` after the API persists `TripPlace.polyline`. Sibling BE OpenSpec: `hybrid-routing-trip-polylines` (`ROUTING_BACKEND=hybrid`). Parent vault: `cross-trip-route-polylines`. Trips saved under haversine stay Point-only until regenerate or owner day reoptimize — do not synthesize crow-flies on the client. **Paint:** route overlay uses a thin white casing + rose high-contrast stroke (not a thick fill that can obscure MapTiler streets; `map-route-line-contrast`). Satellite tiles add MapTiler quota only when the user toggles; prefer hybrid style URL for labelled imagery.
 - `features/trips/trip-page.tsx` / `index.ts` — page-facing barrel; mounts `PlacesPicker` from the places barrel (MUST NOT import `lib/api/places`)
 - `app/trips/[id]/page.tsx` — Server Component; awaits `params`; mounts trips barrel only (no `getJson` / `useQuery` / MapLibre / mutations)
 
