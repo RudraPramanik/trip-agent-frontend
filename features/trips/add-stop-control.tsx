@@ -33,18 +33,19 @@ export function AddStopControl({
   }
 
   if (auth.is_guest) {
+    if (suggestions.length === 0) {
+      return null;
+    }
     return (
-      <div className="space-y-2">
-        <Button type="button" size="sm" variant="outline" disabled>
-          Add stop
-        </Button>
-        {suggestions.length > 0 ? (
-          <ul className="space-y-1 text-sm text-muted-foreground">
-            {suggestions.map((place) => (
-              <li key={place.id}>{place.name?.trim() || "Suggested stop"}</li>
-            ))}
-          </ul>
-        ) : null}
+      <div className="space-y-1.5">
+        <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+          Suggested
+        </p>
+        <ul className="space-y-1 text-sm text-muted-foreground">
+          {suggestions.map((place) => (
+            <li key={place.id}>{place.name?.trim() || "Suggested stop"}</li>
+          ))}
+        </ul>
       </div>
     );
   }

@@ -40,10 +40,15 @@ export function ClarificationForm({
   };
 
   return (
-    <section className="rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm">
-      <p className="font-medium">Quick clarification</p>
-      <p className="mt-1 text-muted-foreground">{question}</p>
-      <form className="mt-3 flex flex-col gap-2" onSubmit={handleSubmit}>
+    <section className="rounded-2xl border border-primary/25 bg-primary/5 p-5 text-sm shadow-sm">
+      <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+        Clarification
+      </p>
+      <p className="mt-1 font-heading text-base font-semibold tracking-tight">
+        One quick question
+      </p>
+      <p className="mt-2 leading-relaxed text-muted-foreground">{question}</p>
+      <form className="mt-4 flex flex-col gap-3" onSubmit={handleSubmit}>
         <label htmlFor="clarification_answer" className="sr-only">
           Your answer
         </label>
@@ -53,11 +58,11 @@ export function ClarificationForm({
           value={answer}
           onChange={(event) => setAnswer(event.target.value)}
           disabled={disabled}
-          className="h-10"
+          className="h-11"
           placeholder="Your answer"
         />
         <Button type="submit" size="sm" disabled={disabled || !answer.trim()}>
-          Submit answer
+          Continue
         </Button>
       </form>
     </section>

@@ -1,6 +1,6 @@
 # Wandr FE — system (product UI + Explore Nearby)
 
-Snapshot after `professional-plan-stage-ui` (builds on `modern-product-ui-and-explore-nearby` + `simplify-plan-intake`). Product SSOT: [`docs/blueprint.md`](../blueprint.md). Visual SSOT: [`docs/feature_ui.md`](../feature_ui.md). Guardrails: [`AGENTS.md`](../../AGENTS.md). Wire: [`docs/frontendGuide.md`](../frontendGuide.md).
+Snapshot after `guidebook-ui-polish-v2` (builds on `professional-plan-stage-ui` + `modern-product-ui-and-explore-nearby` + `simplify-plan-intake`). Product SSOT: [`docs/blueprint.md`](../blueprint.md). Visual SSOT: [`docs/feature_ui.md`](../feature_ui.md). Guardrails: [`AGENTS.md`](../../AGENTS.md). Wire: [`docs/frontendGuide.md`](../frontendGuide.md).
 
 This is not a second bible. Update it when a phase ships.
 
@@ -104,11 +104,12 @@ Primary home/explore intake uses **resolve** (`GET /destinations/resolve?q=`), n
 - `components/layout/bottom-nav.tsx` — Plan `/`, Explore `/explore`, Trips `/trips`; visible below `md`; guest-enabled; fetch-free (links only)
 - `app/layout.tsx` — `AppProviders` → `SiteShell` + `SessionHeader` → `{children}`; **no** required-auth wrapper
 - `session-header.tsx` — brand-forward Wandr wordmark, Search (`Link` to `/#destination-search`), Explore (`/explore`), Trips (`/trips`), quiet guest chip, Login/Logout. Fetch-free of destinations/places/trips/planner HTTP; Search is not a typeahead
-- `app/page.tsx` — full-bleed **plan stage** (atmospheric plane + brand + floating search) mounts destinations barrel only; readiness next-action lives inside the stage panel
-- `app/generate/page.tsx` — compose **brief** continuation; mounts planner barrel only
+- `app/page.tsx` — full-bleed **plan stage** (atmospheric plane + hero-level Wandr brand + one headline + floating search) mounts destinations barrel only; readiness next-action lives inside the stage panel; decorative atmosphere does not invent destination photos
+- `app/generate/page.tsx` — compose **brief** continuation; mounts planner barrel only; destination chip + dominant `raw_input`; location panel under advanced disclosure
 - `app/explore/page.tsx` — Server Component; dense `PageFrame`; mounts explore barrel only
-- Travel tokens in `app/globals.css` (cool ink + deep teal light-first; amber reserved for warnings). Display font: Fraunces via `--font-display`. Motion: `.animate-feed-tile`, `.animate-stage-rise`
-- Progress panel: single streaming status line (word-by-word typewriter) mapped from existing SSE events; no stepper/event list; no raw tool names as primary copy
+- Travel tokens in `app/globals.css` (cool ink + deep teal light-first; amber reserved for warnings). Display font: Fraunces via `--font-display`. Motion: `.animate-feed-tile`, `.animate-stage-rise`, `.stop-select-motion` (reduced-motion safe)
+- Progress panel: single streaming status line (word-by-word typewriter) mapped from existing SSE events; clarification stays an inline fresh-POST card; no stepper/event list; no raw tool names as primary copy
+- Trip detail (`guidebook-ui-polish-v2`): day **chapters** (Day N + Option A title when present); stop cards keep fixed media slots; guest edit chrome is a quiet login link (not disabled primary buttons); map↔list selection unchanged in contract
 
 ## Explore Nearby
 

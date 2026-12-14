@@ -7,24 +7,32 @@ import { useNarrativeStore, type NarrativeDay } from "@/store/narrative";
 type DayNarrativeProps = {
   tripId: string;
   dayNumber?: number;
+  /** When true, skip Option A titles (chapter heading already shows them). */
+  proseOnly?: boolean;
 };
 
-function NarrativeBlock({ day }: { day: NarrativeDay }) {
-  const title = day.title?.trim();
+function NarrativeBlock({
+  day,
+  proseOnly,
+}: {
+  day: NarrativeDay;
+  proseOnly?: boolean;
+}) {
+  const title = proseOnly ? null : day.title?.trim();
   const narrative = day.narrative?.trim();
   if (!title && !narrative) {
     return null;
   }
 
   return (
-    <div className="space-y-1 text-sm">
+    <div className="space-y-2 text-sm">
       {title ? (
         <div className="font-heading font-medium [&_p]:m-0">
           <ReactMarkdown remarkPlugins={[remarkGfm]}>{title}</ReactMarkdown>
         </div>
       ) : null}
       {narrative ? (
-        <div className="space-y-2 text-muted-foreground [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-1 [&_ul]:list-disc [&_ul]:pl-5">
+        <div className="space-y-2 leading-relaxed text-muted-foreground [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-1 [&_ul]:list-disc [&_ul]:pl-5">
           <ReactMarkdown remarkPlugins={[remarkGfm]}>{narrative}</ReactMarkdown>
         </div>
       ) : null}
@@ -32,7 +40,11 @@ function NarrativeBlock({ day }: { day: NarrativeDay }) {
   );
 }
 
-export function DayNarrative({ tripId, dayNumber }: DayNarrativeProps) {
+export function DayNarrative({
+  tripId,
+  dayNumber,
+  proseOnly = false,
+}: DayNarrativeProps) {
   const payload = useNarrativeStore((state) => state.byTripId[tripId]);
   if (!payload?.days?.length) {
     return null;
@@ -50,7 +62,7 @@ export function DayNarrative({ tripId, dayNumber }: DayNarrativeProps) {
   return (
     <div className="space-y-3">
       {days.map((day) => (
-        <NarrativeBlock key={day.day} day={day} />
+        <NarrativeBlock key={day.day} day={day} proseOnly={proseOnly} />
       ))}
     </div>
   );

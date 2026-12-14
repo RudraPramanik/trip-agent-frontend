@@ -19,10 +19,13 @@ export function ProgressPanel({ events, isStreaming }: ProgressPanelProps) {
 
   return (
     <section
-      className="rounded-2xl border border-border/80 bg-card/80 p-4 text-sm shadow-sm"
+      className="rounded-2xl border border-primary/15 bg-primary/[0.04] p-5 text-sm shadow-sm"
       aria-busy={isStreaming}
     >
-      <p className="font-heading text-base font-semibold tracking-tight">
+      <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+        Progress
+      </p>
+      <p className="mt-1 font-heading text-lg font-semibold tracking-tight">
         Building your trip
       </p>
       {/* Announce full phrase on stage change; avoid word-by-word live updates */}
@@ -30,7 +33,7 @@ export function ProgressPanel({ events, isStreaming }: ProgressPanelProps) {
         {active.phrase}
       </p>
       <p
-        className="mt-3 min-h-6 text-muted-foreground"
+        className="mt-3 min-h-7 text-base leading-relaxed text-muted-foreground"
         aria-hidden="true"
       >
         {text}

@@ -3,7 +3,7 @@
 > Feature clarification for the first **product-grade** frontend pass. OpenSpec change: `modern-product-ui-and-explore-nearby`.
 > Wire contract stays `docs/frontendGuide.md`. Coding guardrails stay `AGENTS.md`. This file does **not** invent API routes, DTO fields, or env vars.
 
-**Status:** applied (`modern-product-ui-and-explore-nearby`).
+**Status:** applied (`modern-product-ui-and-explore-nearby`). Polish layer: `guidebook-ui-polish-v2` (FE-only; trip → home → generate).
 
 ---
 
@@ -12,6 +12,8 @@
 The app already has a working skeleton: destination search, readiness/prepare, planner SSE generate, trip list/detail/map, claim/delete, day-edit, places catalog. It looks like a developer demo.
 
 This change makes Wandr feel like a modern trip platform (Layla / TripAdvisor / Trip.com class) **without breaking those features** and adds **Explore Nearby** as a location-based, Instagram-like discovery feed.
+
+**Guidebook polish v2 (applied separately):** trip detail as editorial day chapters with quieter non-owner edit chrome and reduced-motion-safe stop selection; plan-stage brand-forward atmosphere (no invented destination photos); generate as a calm brief ritual (prompt-forward, location panel under advanced disclosure). Wire contracts below stay mandatory.
 
 **Frontend only.** The nearby/radius API is not implemented on the backend. Explore Nearby must ship as UI + a swappable data adapter. Destination-anchored cards may use the **existing** `GET /api/v1/places?destination_id=` catalog. GPS-only browsing uses a **labeled preview (mock)** until a real nearby endpoint exists.
 

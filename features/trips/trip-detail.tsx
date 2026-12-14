@@ -5,6 +5,7 @@ import { preconnect } from "react-dom";
 import type { PlaceMediaOut, TripOut, TripPlaceOut } from "@/lib/api/trips";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { useNarrativeStore } from "@/store/narrative";
 import { AddStopControl } from "./add-stop-control";
 import { ClaimTripButton } from "./claim-trip-button";
 import { DayEditControls } from "./day-edit-controls";
@@ -61,11 +62,24 @@ function groupPlacesByDay(places: TripPlaceOut[]): Map<number, TripPlaceOut[]> {
   return byDay;
 }
 
+function chapterTitle(
+  narrativeDays: { day: number; title?: string | null }[] | undefined,
+  dayNumber: number,
+): string | null {
+  const title = narrativeDays
+    ?.find((day) => day.day === dayNumber)
+    ?.title?.trim();
+  return title || null;
+}
+
 export function TripDetail({ trip }: TripDetailProps) {
   const places = trip.places ?? [];
   const byDay = groupPlacesByDay(places);
   const mediaQuery = useTripMedia(trip.id);
   const areaQuery = useDestinationMedia(trip.destination_id);
+  const narrativeDays = useNarrativeStore(
+    (state) => state.byTripId[trip.id]?.days,
+  );
   const mediaByPlace = useMemo(() => {
     const map = new Map<string, PlaceMediaOut[]>();
     for (const row of mediaQuery.data ?? []) {
@@ -131,45 +145,45 @@ export function TripDetail({ trip }: TripDetailProps) {
   }, []);
 
   return (
-    <section className="flex w-full flex-col gap-6">
+    <section className="flex w-full flex-col gap-8">
       <TripHero
         choice={heroChoice}
         artHint={routedInOrder[0]?.name ?? null}
       />
-      <header className="space-y-3 border-b border-border/60 pb-5">
+      <header className="space-y-3 border-b border-border/50 pb-5">
         <div className="flex flex-wrap items-center gap-2">
           <div className="min-w-0 space-y-1">
             <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
               Trip
             </p>
-            <h1 className="font-heading text-3xl font-semibold tracking-tight">
+            <h1 className="font-heading text-3xl font-semibold tracking-tight sm:text-4xl">
               Itinerary
             </h1>
           </div>
-          <Badge variant="secondary">{trip.status}</Badge>
+          <Badge variant="secondary" className="font-normal">
+            {trip.status}
+          </Badge>
         </div>
-        <p className="text-sm text-muted-foreground">
-          {trip.days} day{trip.days === 1 ? "" : "s"}
-        </p>
-        {anchorName || routeStart ? (
-          <div className="space-y-1 text-sm text-muted-foreground">
-            {anchorName ? <p>Search focus: {anchorName}</p> : null}
-            {routeStart ? <p>{routeStart}</p> : null}
-          </div>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+          <span>
+            {trip.days} day{trip.days === 1 ? "" : "s"}
+          </span>
+          {anchorName ? <span>Search focus: {anchorName}</span> : null}
+          {routeStart ? <span>{routeStart}</span> : null}
+        </div>
         {prefs.length > 0 ? (
-          <ul className="flex flex-wrap gap-2">
+          <ul className="flex flex-wrap gap-1.5">
             {prefs.map(({ key, value }) => (
               <li key={key}>
-                <Badge variant="outline">
-                  <span className="font-medium">{key}</span>
+                <Badge variant="outline" className="font-normal">
+                  <span className="text-muted-foreground">{key}</span>
                   {value ? `: ${value}` : null}
                 </Badge>
               </li>
             ))}
           </ul>
         ) : null}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 pt-1">
           <ClaimTripButton trip={trip} />
           <DeleteTripControl tripId={trip.id} navigateAway />
         </div>
@@ -183,92 +197,121 @@ export function TripDetail({ trip }: TripDetailProps) {
           </p>
         </div>
       ) : (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-10">
           {dayNumbers.map((dayNumber) => {
             const dayPlaces = byDay.get(dayNumber) ?? [];
             const groups = splitStops(dayPlaces);
             const dayActive = highlightedDay === dayNumber;
+            const dayTitle = chapterTitle(narrativeDays, dayNumber);
             return (
               <section
                 key={dayNumber}
-                className="relative space-y-3 border-l-2 border-primary/25 pl-5"
+                className="relative space-y-4 border-l-2 border-primary/20 pl-5 sm:pl-6"
               >
-                <span className="absolute top-1.5 -left-[7px] size-3 rounded-full bg-primary ring-4 ring-background" />
-                <h2 className="font-heading text-lg font-semibold tracking-tight">
-                  <button
-                    type="button"
-                    className={cn(
-                      "rounded-md px-1 text-left",
-                      dayActive && "bg-primary/10",
-                    )}
-                    onClick={() => {
-                      highlightDay(trip.id, dayNumber);
-                    }}
-                  >
-                    Day {dayNumber}
-                  </button>
-                </h2>
-                <DayNarrative tripId={trip.id} dayNumber={dayNumber} />
+                <span
+                  className={cn(
+                    "absolute top-2 -left-[7px] size-3 rounded-full bg-primary ring-4 ring-background",
+                    dayActive && "ring-primary/20",
+                  )}
+                />
+                <header className="space-y-1">
+                  <p className="text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase">
+                    Chapter
+                  </p>
+                  <h2 className="font-heading text-2xl font-semibold tracking-tight">
+                    <button
+                      type="button"
+                      className={cn(
+                        "rounded-md text-left transition-colors duration-200",
+                        dayActive && "text-primary",
+                      )}
+                      onClick={() => {
+                        highlightDay(trip.id, dayNumber);
+                      }}
+                    >
+                      Day {dayNumber}
+                      {dayTitle ? (
+                        <span className="mt-1 block font-heading text-base font-medium text-foreground/80">
+                          {dayTitle}
+                        </span>
+                      ) : null}
+                    </button>
+                  </h2>
+                </header>
+                <DayNarrative
+                  tripId={trip.id}
+                  dayNumber={dayNumber}
+                  proseOnly
+                />
                 {groups.routed.length === 0 ? (
                   <p className="text-sm text-muted-foreground">
                     No stops on this day yet.
                   </p>
                 ) : (
-                  <ol className="space-y-3">
-                    {groups.routed.map((place, index) => (
-                      <li key={place.id}>
-                        <button
-                          id={`stop-${place.id}`}
-                          type="button"
-                          className={cn(
-                            "flex w-full items-start gap-3 rounded-xl border border-border/80 bg-card p-3 text-left text-sm shadow-sm",
-                            selectedPlaceId === place.place_id &&
-                              "border-primary ring-2 ring-primary/40",
-                          )}
-                          onClick={() => {
-                            selectStop({
-                              tripId: trip.id,
-                              placeId: place.place_id,
-                              tripPlaceId: place.id,
-                              day: dayNumber,
-                            });
-                          }}
-                        >
-                          <StopMedia
-                            items={mediaByPlace.get(place.place_id)}
-                            label={place.name?.trim() || "Stop"}
-                            pending={mediaPending}
-                          />
-                          <span className="block min-w-0 flex-1">
-                            <p className="font-medium">
-                              {index + 1}. {place.name?.trim() || "Stop"}
-                            </p>
-                            {place.suggested_start_time ? (
-                              <p className="mt-0.5 text-muted-foreground">
-                                {place.suggested_start_time}
+                  <ol className="space-y-4">
+                    {groups.routed.map((place, index) => {
+                      const selected = selectedPlaceId === place.place_id;
+                      return (
+                        <li key={place.id}>
+                          <button
+                            id={`stop-${place.id}`}
+                            type="button"
+                            data-selected={selected ? "true" : "false"}
+                            className={cn(
+                              "stop-select-motion flex w-full items-start gap-3 rounded-2xl border border-border/70 bg-card p-3 text-left text-sm shadow-sm sm:gap-4 sm:p-4",
+                              selected &&
+                                "border-primary bg-primary/[0.03] ring-2 ring-primary/35",
+                            )}
+                            onClick={() => {
+                              selectStop({
+                                tripId: trip.id,
+                                placeId: place.place_id,
+                                tripPlaceId: place.id,
+                                day: dayNumber,
+                              });
+                            }}
+                          >
+                            <StopMedia
+                              items={mediaByPlace.get(place.place_id)}
+                              label={place.name?.trim() || "Stop"}
+                              pending={mediaPending}
+                            />
+                            <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                              <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                                Stop {index + 1}
+                              </span>
+                              <p className="font-heading text-base font-semibold tracking-tight">
+                                {place.name?.trim() || "Stop"}
                               </p>
-                            ) : null}
-                            {place.arrival_note ? (
-                              <p className="mt-1 text-muted-foreground">
-                                {place.arrival_note}
-                              </p>
-                            ) : null}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
+                              {place.suggested_start_time ? (
+                                <p className="text-sm text-muted-foreground">
+                                  {place.suggested_start_time}
+                                </p>
+                              ) : null}
+                              {place.arrival_note ? (
+                                <p className="text-sm leading-relaxed text-muted-foreground">
+                                  {place.arrival_note}
+                                </p>
+                              ) : null}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
                   </ol>
                 )}
-                <DayEditControls
-                  trip={trip}
-                  dayNumber={dayNumber}
-                  places={groups.routed}
-                />
-                <AddStopControl
-                  trip={trip}
-                  dayNumber={dayNumber}
-                  suggestions={groups.suggested}
-                />
+                <div className="space-y-2 border-t border-border/40 pt-3">
+                  <DayEditControls
+                    trip={trip}
+                    dayNumber={dayNumber}
+                    places={groups.routed}
+                  />
+                  <AddStopControl
+                    trip={trip}
+                    dayNumber={dayNumber}
+                    suggestions={groups.suggested}
+                  />
+                </div>
               </section>
             );
           })}

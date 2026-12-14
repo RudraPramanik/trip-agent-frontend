@@ -29,15 +29,16 @@ export default async function GeneratePage({
 
   return (
     <PageFrame width="narrow" className="gap-8 pb-16">
-      <div className="animate-stage-rise space-y-2">
-        <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-          Compose
+      <div className="animate-stage-rise space-y-3">
+        <p className="text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase">
+          Brief
         </p>
         <h1 className="font-heading text-3xl font-semibold tracking-tight sm:text-4xl">
           Tell us the trip
         </h1>
-        <p className="max-w-md text-sm text-muted-foreground">
-          A short brief is enough — days and stay are optional.
+        <p className="max-w-md text-sm leading-relaxed text-muted-foreground sm:text-base">
+          A short brief is enough — days and stay are optional. Advanced location
+          stays tucked away unless you need it.
         </p>
       </div>
       <PlannerCompose destinationId={destinationId} placeLabel={placeLabel} />

@@ -47,12 +47,15 @@ export function DayEditControls({
 
   if (auth.is_guest) {
     return (
-      <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" size="sm" variant="outline" disabled>
-          Reoptimize day
-        </Button>
-        <Button type="button" size="sm" variant="ghost" onClick={startGoogleLogin}>
-          Login to edit
+      <div className="pt-1">
+        <Button
+          type="button"
+          size="sm"
+          variant="link"
+          className="h-auto px-0 text-xs text-muted-foreground"
+          onClick={startGoogleLogin}
+        >
+          Login to edit this day
         </Button>
       </div>
     );

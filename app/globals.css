@@ -164,3 +164,27 @@
 .animate-stage-rise {
   animation: stage-rise 280ms ease-out both;
 }
+
+@keyframes stop-select-in {
+  from {
+    opacity: 0.85;
+    transform: scale(0.995);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.stop-select-motion {
+  transition:
+    border-color 180ms ease-out,
+    box-shadow 180ms ease-out,
+    background-color 180ms ease-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .stop-select-motion[data-selected="true"] {
+    animation: stop-select-in 200ms ease-out both;
+  }
+}

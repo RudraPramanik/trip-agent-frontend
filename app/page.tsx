@@ -22,31 +22,35 @@ export default async function Home({
 
   return (
     <PageFrame width="full" density="dense" className="pb-16">
-      <section className="relative isolate min-h-[min(72vh,40rem)] overflow-hidden bg-primary text-primary-foreground">
+      <section className="relative isolate min-h-[min(78vh,44rem)] overflow-hidden bg-primary text-primary-foreground">
         <div
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_20%_0%,oklch(1_0_0_/_0.16),transparent_50%),radial-gradient(ellipse_at_90%_80%,oklch(0.55_0.08_200_/_0.45),transparent_55%),linear-gradient(165deg,oklch(0.32_0.06_210),oklch(0.42_0.08_195)_45%,oklch(0.28_0.05_220))]"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_18%_0%,oklch(1_0_0_/_0.2),transparent_48%),radial-gradient(ellipse_at_88%_72%,oklch(0.58_0.09_195_/_0.5),transparent_52%),radial-gradient(ellipse_at_50%_120%,oklch(0.3_0.05_230_/_0.55),transparent_55%),linear-gradient(160deg,oklch(0.3_0.055_215),oklch(0.4_0.08_198)_42%,oklch(0.26_0.045_225))]"
           aria-hidden
         />
         <div
-          className="pointer-events-none absolute inset-0 opacity-[0.12] bg-[url('data:image/svg+xml,%3Csvg_xmlns=%22http://www.w3.org/2000/svg%22_width=%2260%22_height=%2260%22_viewBox=%220_0_60_60%22%3E%3Cg_fill=%22none%22_stroke=%22%23fff%22_stroke-width=%220.6%22%3E%3Cpath_d=%22M0_30h60M30_0v60%22/%3E%3C/g%3E%3C/svg%3E')]"
+          className="pointer-events-none absolute inset-0 opacity-[0.1] bg-[url('data:image/svg+xml,%3Csvg_xmlns=%22http://www.w3.org/2000/svg%22_width=%2280%22_height=%2280%22_viewBox=%220_0_80_80%22%3E%3Cg_fill=%22none%22_stroke=%22%23fff%22_stroke-width=%220.5%22%3E%3Cpath_d=%22M0_40h80M40_0v80%22/%3E%3C/g%3E%3C/svg%3E')]"
+          aria-hidden
+        />
+        <div
+          className="pointer-events-none absolute -right-16 top-10 size-72 rounded-full bg-white/5 blur-3xl sm:size-96"
           aria-hidden
         />
 
-        <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
-          <div className="animate-stage-rise flex max-w-2xl flex-col gap-3">
-            <p className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
+        <div className="relative mx-auto flex w-full max-w-6xl flex-col justify-center gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
+          <div className="animate-stage-rise flex max-w-2xl flex-col gap-4">
+            <p className="font-heading text-3xl font-semibold tracking-tight sm:text-4xl">
               Wandr
             </p>
-            <h1 className="font-heading text-3xl leading-tight font-semibold tracking-tight sm:text-5xl">
+            <h1 className="font-heading text-4xl leading-[1.08] font-semibold tracking-tight sm:text-5xl lg:text-6xl">
               Plan a trip that fits the place
             </h1>
-            <p className="max-w-lg text-sm text-primary-foreground/85 sm:text-base">
+            <p className="max-w-md text-base text-primary-foreground/85 sm:text-lg">
               Search a destination, load places when needed, then compose a
-              day-by-day itinerary. Guests can plan — no login wall.
+              day-by-day itinerary.
             </p>
           </div>
 
-          <div className="animate-stage-rise relative w-full max-w-xl rounded-2xl border border-white/15 bg-background/95 p-4 text-foreground shadow-xl backdrop-blur-sm sm:p-5 [animation-delay:60ms]">
+          <div className="animate-stage-rise relative w-full max-w-xl rounded-3xl border border-white/20 bg-background/96 p-5 text-foreground shadow-2xl shadow-black/20 backdrop-blur-md sm:p-6 [animation-delay:70ms]">
             <DestinationSearch
               selectedDestinationId={destinationId}
               placeLabel={placeLabel}

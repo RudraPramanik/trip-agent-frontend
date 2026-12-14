@@ -212,7 +212,7 @@ function ComposeForm({ destinationId, placeLabel }: ComposeFormProps) {
   const destinationHeading = placeLabel?.trim() || "Selected place";
 
   return (
-    <div className="flex w-full max-w-xl flex-col gap-5">
+    <div className="flex w-full max-w-2xl flex-col gap-5">
       {notReady ? (
         <section
           className="rounded-xl border border-amber-200/80 bg-amber-50/90 p-3.5 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100"
@@ -291,27 +291,19 @@ function ComposeForm({ destinationId, placeLabel }: ComposeFormProps) {
         />
       ) : null}
 
-      <section className="rounded-2xl border border-border/80 bg-card p-5 shadow-sm sm:p-6">
-          <div className="mb-5 space-y-1">
-          <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-            Destination
-          </p>
-          <p className="font-heading text-xl font-semibold tracking-tight">
-            {destinationHeading}
-          </p>
+      <section className="rounded-3xl border border-border/70 bg-card p-5 shadow-sm sm:p-7">
+        <div className="mb-6 flex flex-wrap items-center gap-2">
+          <Link
+            href={homeReadinessHref(destinationId, placeLabel)}
+            className="inline-flex max-w-full items-center rounded-full border border-border/80 bg-muted/40 px-3 py-1 text-sm text-foreground transition-colors hover:bg-muted"
+          >
+            <span className="truncate">{destinationHeading}</span>
+          </Link>
+          <span className="text-xs text-muted-foreground">Trip brief</span>
         </div>
-        <div className="mb-5">
-          <LocationPanel
-            destinationLabel={destinationHeading}
-            initialQuery={placeLabel?.trim() ?? ""}
-            enabled
-            disabled={submitDisabled}
-            onSelectionChange={setLocationSelection}
-            onPanelOffChange={setLocationPanelOff}
-          />
-        </div>
+
         <form
-          className="flex flex-col gap-5"
+          className="flex flex-col gap-6"
           method="post"
           onSubmit={(event) => {
             event.preventDefault();
@@ -321,14 +313,14 @@ function ComposeForm({ destinationId, placeLabel }: ComposeFormProps) {
         >
           <input type="hidden" name="destination_id" value={destinationId} readOnly />
 
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="raw_input" className="text-sm font-medium">
+          <div className="flex flex-col gap-2">
+            <label htmlFor="raw_input" className="font-heading text-lg font-semibold tracking-tight">
               What kind of trip?
             </label>
             <Textarea
               id="raw_input"
-              rows={6}
-              className="min-h-32 text-base leading-relaxed"
+              rows={7}
+              className="min-h-40 resize-y text-base leading-relaxed sm:text-lg"
               placeholder="A few days in the hills, food and walking…"
               disabled={submitDisabled}
               {...register("raw_input")}
@@ -370,6 +362,22 @@ function ComposeForm({ destinationId, placeLabel }: ComposeFormProps) {
               />
             </div>
           </div>
+
+          <details className="rounded-xl border border-border/60 bg-muted/20 px-3 py-2">
+            <summary className="cursor-pointer text-sm font-medium text-muted-foreground">
+              Advanced location options
+            </summary>
+            <div className="mt-3 pb-1">
+              <LocationPanel
+                destinationLabel={destinationHeading}
+                initialQuery={placeLabel?.trim() ?? ""}
+                enabled
+                disabled={submitDisabled}
+                onSelectionChange={setLocationSelection}
+                onPanelOffChange={setLocationPanelOff}
+              />
+            </div>
+          </details>
 
           <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={submitDisabled}>
             {generate.isStreaming ? "Generating…" : "Generate trip"}
@@ -417,7 +425,7 @@ export function PlannerCompose({
 
   if (!id) {
     return (
-      <div className="flex w-full max-w-xl flex-col gap-3">
+      <div className="flex w-full max-w-2xl flex-col gap-3">
         <HostMismatchWarning />
         <section className="rounded-2xl border border-border/80 bg-card p-5 shadow-sm">
           <h2 className="font-heading text-xl font-semibold tracking-tight">
@@ -438,7 +446,7 @@ export function PlannerCompose({
   }
 
   return (
-    <div className="flex w-full max-w-xl flex-col gap-3">
+    <div className="flex w-full max-w-2xl flex-col gap-3">
       <HostMismatchWarning />
       <ComposeForm destinationId={id} placeLabel={placeLabel} />
     </div>

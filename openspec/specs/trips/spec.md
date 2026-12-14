@@ -137,6 +137,36 @@ When GeoJSON includes LineString features, the trip map MUST render day routes w
 - **WHEN** GeoJSON has Point features and no LineStrings
 - **THEN** the map shows markers only and does not invent crow-flies between stops
 
+### Requirement: Trip map supports street and satellite basemap modes
+When a satellite (or hybrid) style URL is configured via public env, the trip map MUST offer a control to switch between the default street basemap and that satellite/hybrid basemap. v1 MUST use MapTiler-style JSON URLs (or an equivalent vector/raster style host)—NOT the Google Maps JavaScript API. When the satellite style URL is unset, the system MUST NOT show the toggle and MUST continue using the street style (or existing production collapse / development fallback rules).
+
+#### Scenario: Toggle visible when satellite env is set
+- **WHEN** `NEXT_PUBLIC_MAP_SATELLITE_STYLE_URL` is set and the trip map is shown
+- **THEN** the user can switch between street and satellite (or hybrid) basemap modes
+
+#### Scenario: Toggle hidden when satellite env is unset
+- **WHEN** `NEXT_PUBLIC_MAP_SATELLITE_STYLE_URL` is unset
+- **THEN** the map uses street mode only and does not render a basemap toggle that would error at runtime
+
+#### Scenario: No Google Maps JS
+- **WHEN** the trip map loads or switches basemap
+- **THEN** it does not load or depend on the Google Maps JavaScript API
+
+### Requirement: Basemap switch preserves server-sourced trip overlay
+Changing basemap MUST re-attach the existing trip GeoJSON source and route/stop layers after the new style loads. Point and LineString coordinates MUST remain those from `GET /api/v1/trips/{trip_id}/geojson`. The system MUST NOT invent coordinates or synthesize LineStrings when re-layering. Selection highlight paint (selected stop / highlighted day) MUST still apply after a successful style switch when those layers exist.
+
+#### Scenario: User toggles satellite on trip page
+- **WHEN** the user selects the satellite/hybrid basemap on `/trips/{id}` while GeoJSON overlays are present
+- **THEN** road polylines and stop points remain visible from the same server GeoJSON without inventing coordinates
+
+#### Scenario: User toggles back to street
+- **WHEN** the user switches from satellite/hybrid back to street
+- **THEN** the trip overlay is re-attached and remains visible under the same GeoJSON rules
+
+#### Scenario: Style load fails on switch
+- **WHEN** the newly selected basemap style URL fails to load
+- **THEN** the map collapses or reverts per list-first behavior and the day itinerary remains usable
+
 ### Requirement: Authenticated trip list without fake guest data
 
 The system MUST provide a trip list at `/trips` for authenticated viewers. List data MUST come from `GET /api/v1/trips` as a bare paginated response whose items match generated `TripOut` (not forced through the success envelope). The list page module MUST NOT call the JSON gateway, `fetch`, or Query hooks directly — it MUST mount trip list UI only. The list query MUST NOT run for anonymous viewers. HTTP 401 or `unauthorized` MUST show a login CTA and MUST NOT spin forever or invent a guest list. When `items` is empty, the system MUST show empty UI and MUST NOT invent trips. Guest trip detail at `/trips/{id}` MUST remain Optional + ownership and MUST NOT gain a required-auth wrapper because of the list route.
@@ -602,3 +632,50 @@ The hero MUST keep one aspect ratio and size from first paint, so a late or fail
 #### Scenario: Text before photo
 - **WHEN** the area read is slow
 - **THEN** the itinerary text, day list, and map are usable while the hero shows its loading banner
+
+### Requirement: Trip detail reads as an editorial guidebook
+
+On an accessible trip detail page, the itinerary MUST read as a published guidebook rather than a dense admin dump: each day MUST have a clear chapter-style heading (day number and, when Option A narrative title is present, that title), stop rows MUST keep a consistent visual rhythm with the existing fixed media slot before stop identity and times, and preference / status metadata MUST sit in a secondary header band that does not overpower the day chapters. Existing media honesty, markdown-only narrative, Eat catalog placement under the itinerary, stay block, claim/delete, and owner day-edit contracts MUST still hold. The system MUST NOT invent trip titles, destination names, stop photos, or narrative when the API or Option A cache does not provide them.
+
+#### Scenario: Days appear as chapters
+
+- **WHEN** a visitor opens an accessible trip with at least one day that has stops
+- **THEN** each day is visually grouped under a chapter-style heading and stop rows remain ordered from `TripOut.places`
+
+#### Scenario: Empty narrative still shows the day
+
+- **WHEN** a day has stops but no Option A narrative title or prose
+- **THEN** the day chapter still renders with its day number and stops and does not invent prose
+
+#### Scenario: Media and Eat contracts stay under the polish
+
+- **WHEN** the guidebook layout is shown
+- **THEN** stop media slots, hero choice order, Eat under the itinerary, and list-first map rules still behave as already specified for this capability
+
+### Requirement: Non-owner trip chrome stays quieter than owner edit tools
+
+On trip detail, owner-only day-edit and add-stop controls MUST remain available to owners as already specified, but for guests and non-owner viewers those controls MUST stay hidden or disabled with the existing login or ownership paths and MUST NOT dominate the guidebook reading layout. Claim and delete MUST keep their existing visibility and failure-copy rules. The system MUST NOT collapse guest session-mismatch 403 into a login CTA.
+
+#### Scenario: Guest reading an accessible guest trip
+
+- **WHEN** a guest views a trip their session can access
+- **THEN** the day chapters and map/list remain primary and day-edit controls are not presented as the main chrome
+
+#### Scenario: Guest forbidden still has no login CTA
+
+- **WHEN** trip GET returns 403 and the viewer is a guest
+- **THEN** session-mismatch copy is shown and no login CTA is offered
+
+### Requirement: Map and list selection motion stays intentional and reduced-motion safe
+
+When marker and card share one selection (already required), the UI MAY use short opacity or transform motion (about 150–250ms) to reinforce the shared selection. When the user prefers reduced motion, selection MUST still update without requiring decorative motion. The system MUST NOT add animation libraries or Lottie for this polish.
+
+#### Scenario: Selecting a stop still syncs map and list
+
+- **WHEN** a visitor selects a stop from the list or the map
+- **THEN** the matching list row and map marker share selection as already specified
+
+#### Scenario: Reduced motion keeps selection without decorative motion
+
+- **WHEN** the visitor has prefers-reduced-motion and selects a stop
+- **THEN** selection still updates and the page does not depend on decorative animation to convey the selected stop
