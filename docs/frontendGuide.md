@@ -517,6 +517,7 @@ type PlanRequest = {
   base_lng?: number | null;
   accommodation_label?: string | null; // display-only; not a Trip column
   travel_dates?: string | null; // free-text range
+  origin?: string | null; // free-text city, airport, or IATA
 };
 
 // Trips — src/trips/schemas.py

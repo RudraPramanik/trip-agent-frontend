@@ -17,6 +17,8 @@ const REOPTIMIZE_PATH =
 const STAYS_PATH = "/api/v1/trips/{trip_id}/stays" satisfies keyof paths;
 const FLIGHT_PLAN_PATH =
   "/api/v1/trips/{trip_id}/flight-plan" satisfies keyof paths;
+const FLIGHT_ORIGIN_PATH =
+  "/api/v1/trips/{trip_id}/flight-origin" satisfies keyof paths;
 const STAY_STRETCHES_PATH =
   "/api/v1/trips/{trip_id}/stay-stretches" satisfies keyof paths;
 const STAY_BASE_PATH =
@@ -29,6 +31,7 @@ export type ReorderStopsIn = components["schemas"]["ReorderStopsIn"];
 export type AddStopIn = components["schemas"]["AddStopIn"];
 export type TripStaysOut = components["schemas"]["TripStaysOut"];
 export type TripFlightPlanOut = components["schemas"]["TripFlightPlanOut"];
+export type FlightOriginIn = components["schemas"]["FlightOriginIn"];
 export type TripStayStretchesOut = components["schemas"]["TripStayStretchesOut"];
 export type StayStretchOut = components["schemas"]["StayStretchOut"];
 export type LodgingSuggestionOut = components["schemas"]["LodgingSuggestionOut"];
@@ -196,6 +199,23 @@ export function getTripFlightPlan(
     encodeURIComponent(tripId),
   );
   return getJson<TripFlightPlanOut>(path, { signal, parse: "api" });
+}
+
+export function setTripFlightOrigin(
+  tripId: string,
+  body: FlightOriginIn,
+  signal?: AbortSignal,
+): Promise<TripFlightPlanOut> {
+  const path = FLIGHT_ORIGIN_PATH.replace(
+    "{trip_id}",
+    encodeURIComponent(tripId),
+  );
+  return sendJson<TripFlightPlanOut>(path, {
+    method: "POST",
+    body,
+    signal,
+    parse: "api",
+  });
 }
 
 export function getTripStayStretches(

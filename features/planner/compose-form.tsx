@@ -37,6 +37,7 @@ const composeSchema = z.object({
   }),
   days: z.string().optional(),
   travel_dates: z.string().optional(),
+  origin: z.string().optional(),
   accommodation_label: z.string().optional(),
 });
 
@@ -70,6 +71,10 @@ function toPlanRequest(
   const travelDates = values.travel_dates?.trim() ?? "";
   if (travelDates) {
     body.travel_dates = travelDates;
+  }
+  const origin = values.origin?.trim() ?? "";
+  if (origin) {
+    body.origin = origin;
   }
   if (!locationPanelOff && location) {
     body.discovery_anchor = location.discovery_anchor;
@@ -122,6 +127,7 @@ function ComposeForm({ destinationId, placeLabel }: ComposeFormProps) {
       raw_input: "",
       days: "",
       travel_dates: "",
+      origin: "",
       accommodation_label: "",
     },
     mode: "onSubmit",
@@ -338,7 +344,7 @@ function ComposeForm({ destinationId, placeLabel }: ComposeFormProps) {
             ) : null}
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="flex flex-col gap-1.5">
               <label htmlFor="days" className="text-sm font-medium">
                 Days{" "}
@@ -365,6 +371,20 @@ function ComposeForm({ destinationId, placeLabel }: ComposeFormProps) {
                 placeholder="12 Jan to 15 Jan"
                 disabled={submitDisabled}
                 {...register("travel_dates")}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="origin" className="text-sm font-medium">
+                Origin{" "}
+                <span className="font-normal text-muted-foreground">(optional)</span>
+              </label>
+              <Input
+                id="origin"
+                type="text"
+                className="h-10"
+                placeholder="Dhaka or DAC"
+                disabled={submitDisabled}
+                {...register("origin")}
               />
             </div>
             <div className="flex flex-col gap-1.5">
