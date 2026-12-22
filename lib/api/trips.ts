@@ -15,6 +15,10 @@ const DAY_STOP_PATH =
 const REOPTIMIZE_PATH =
   "/api/v1/trips/{trip_id}/days/{day}/reoptimize" satisfies keyof paths;
 const STAYS_PATH = "/api/v1/trips/{trip_id}/stays" satisfies keyof paths;
+const FLIGHT_PLAN_PATH =
+  "/api/v1/trips/{trip_id}/flight-plan" satisfies keyof paths;
+const STAY_STRETCHES_PATH =
+  "/api/v1/trips/{trip_id}/stay-stretches" satisfies keyof paths;
 const STAY_BASE_PATH =
   "/api/v1/trips/{trip_id}/stays/{place_id}/base" satisfies keyof paths;
 const TRIP_MEDIA_PATH = "/api/v1/trips/{trip_id}/media" satisfies keyof paths;
@@ -24,6 +28,9 @@ export type TripPlaceOut = components["schemas"]["TripPlaceOut"];
 export type ReorderStopsIn = components["schemas"]["ReorderStopsIn"];
 export type AddStopIn = components["schemas"]["AddStopIn"];
 export type TripStaysOut = components["schemas"]["TripStaysOut"];
+export type TripFlightPlanOut = components["schemas"]["TripFlightPlanOut"];
+export type TripStayStretchesOut = components["schemas"]["TripStayStretchesOut"];
+export type StayStretchOut = components["schemas"]["StayStretchOut"];
 export type LodgingSuggestionOut = components["schemas"]["LodgingSuggestionOut"];
 export type ConfirmStayBaseIn = components["schemas"]["ConfirmStayBaseIn"];
 export type PlaceMediaOut = components["schemas"]["PlaceMediaOut"];
@@ -178,6 +185,28 @@ export async function getTripGeojson(
     return { type: "FeatureCollection", features: [] };
   }
   return geojson;
+}
+
+export function getTripFlightPlan(
+  tripId: string,
+  signal?: AbortSignal,
+): Promise<TripFlightPlanOut> {
+  const path = FLIGHT_PLAN_PATH.replace(
+    "{trip_id}",
+    encodeURIComponent(tripId),
+  );
+  return getJson<TripFlightPlanOut>(path, { signal, parse: "api" });
+}
+
+export function getTripStayStretches(
+  tripId: string,
+  signal?: AbortSignal,
+): Promise<TripStayStretchesOut> {
+  const path = STAY_STRETCHES_PATH.replace(
+    "{trip_id}",
+    encodeURIComponent(tripId),
+  );
+  return getJson<TripStayStretchesOut>(path, { signal, parse: "api" });
 }
 
 export function getTripStays(

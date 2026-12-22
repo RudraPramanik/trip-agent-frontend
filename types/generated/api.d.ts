@@ -501,6 +501,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trips/{trip_id}/flight-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Trip Flight Plan
+         * @description Planned flight sketch. Unavailable when FLIGHT_PLAN_V1_ENABLED is false.
+         */
+        get: operations["get_trip_flight_plan_api_v1_trips__trip_id__flight_plan_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trips/{trip_id}/stay-stretches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Trip Stay Stretches
+         * @description Clustered stay stretches. Empty when STAY_STRETCH_V1_ENABLED is false.
+         */
+        get: operations["get_trip_stay_stretches_api_v1_trips__trip_id__stay_stretches_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trips/{trip_id}/stays": {
         parameters: {
             query?: never;
@@ -574,6 +614,15 @@ export interface components {
             place_id: string;
             /** Expected Version */
             expected_version?: number | null;
+        };
+        /** AirportOut */
+        AirportOut: {
+            /** Iata */
+            iata: string;
+            /** Name */
+            name: string;
+            /** City */
+            city: string;
         };
         /** ApiResponse[AuthMeResponse] */
         ApiResponse_AuthMeResponse_: {
@@ -674,6 +723,17 @@ export interface components {
             /** Message */
             message?: string | null;
         };
+        /** ApiResponse[TripFlightPlanOut] */
+        ApiResponse_TripFlightPlanOut_: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            data: components["schemas"]["TripFlightPlanOut"];
+            /** Message */
+            message?: string | null;
+        };
         /** ApiResponse[TripOut] */
         ApiResponse_TripOut_: {
             /**
@@ -682,6 +742,17 @@ export interface components {
              */
             success: boolean;
             data: components["schemas"]["TripOut"];
+            /** Message */
+            message?: string | null;
+        };
+        /** ApiResponse[TripStayStretchesOut] */
+        ApiResponse_TripStayStretchesOut_: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            data: components["schemas"]["TripStayStretchesOut"];
             /** Message */
             message?: string | null;
         };
@@ -871,6 +942,23 @@ export interface components {
             query?: string | null;
             /** Provider Id */
             provider_id?: string | null;
+        };
+        /** FlightLegOut */
+        FlightLegOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Origin Iata */
+            origin_iata: string;
+            /** Destination Iata */
+            destination_iata: string;
+            /**
+             * Connection Status
+             * @default unknown
+             */
+            connection_status: string;
         };
         /**
          * GeometryProvenance
@@ -1080,6 +1168,8 @@ export interface components {
             base_lng?: number | null;
             /** Accommodation Label */
             accommodation_label?: string | null;
+            /** Travel Dates */
+            travel_dates?: string | null;
             discovery_anchor?: components["schemas"]["DiscoveryAnchorIn"] | null;
             /** Radius Km */
             radius_km?: number | null;
@@ -1178,11 +1268,48 @@ export interface components {
             /** Description */
             description: string;
         };
+        /** StayStretchOut */
+        StayStretchOut: {
+            /** Start Day */
+            start_day: number;
+            /** End Day */
+            end_day: number;
+            stay?: components["schemas"]["LodgingSuggestionOut"] | null;
+        };
         /**
          * StopStatus
          * @enum {string}
          */
         StopStatus: "confirmed" | "suggested" | "removed" | "user_added";
+        /** TripFlightPlanOut */
+        TripFlightPlanOut: {
+            /**
+             * Available
+             * @default false
+             */
+            available: boolean;
+            /** Origin City */
+            origin_city?: string | null;
+            origin_airport?: components["schemas"]["AirportOut"] | null;
+            destination_airport?: components["schemas"]["AirportOut"] | null;
+            outbound?: components["schemas"]["FlightLegOut"] | null;
+            inbound?: components["schemas"]["FlightLegOut"] | null;
+            /**
+             * Fare Status
+             * @default unknown
+             */
+            fare_status: string;
+            /**
+             * Flight Number Status
+             * @default unknown
+             */
+            flight_number_status: string;
+            /**
+             * Schedule Status
+             * @default unknown
+             */
+            schedule_status: string;
+        };
         /** TripOut */
         TripOut: {
             /**
@@ -1201,6 +1328,10 @@ export interface components {
             destination_id: string;
             /** Days */
             days: number;
+            /** Start Date */
+            start_date?: string | null;
+            /** End Date */
+            end_date?: string | null;
             /** Preferences */
             preferences?: {
                 [key: string]: unknown;
@@ -1279,6 +1410,16 @@ export interface components {
          * @enum {string}
          */
         TripStatus: "draft" | "complete" | "failed";
+        /** TripStayStretchesOut */
+        TripStayStretchesOut: {
+            /** Stretches */
+            stretches?: components["schemas"]["StayStretchOut"][];
+            /**
+             * Fallback Used
+             * @default false
+             */
+            fallback_used: boolean;
+        };
         /** TripStaysOut */
         TripStaysOut: {
             /** Suggestions */
@@ -2160,6 +2301,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_TripOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_trip_flight_plan_api_v1_trips__trip_id__flight_plan_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_TripFlightPlanOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_trip_stay_stretches_api_v1_trips__trip_id__stay_stretches_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_TripStayStretchesOut_"];
                 };
             };
             /** @description Validation Error */

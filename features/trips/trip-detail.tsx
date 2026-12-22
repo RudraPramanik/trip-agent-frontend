@@ -2,7 +2,12 @@
 
 import { useEffect, useMemo } from "react";
 import { preconnect } from "react-dom";
-import type { PlaceMediaOut, TripOut, TripPlaceOut } from "@/lib/api/trips";
+import type {
+  PlaceMediaOut,
+  StayStretchOut,
+  TripOut,
+  TripPlaceOut,
+} from "@/lib/api/trips";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { useNarrativeStore } from "@/store/narrative";
@@ -11,7 +16,10 @@ import { ClaimTripButton } from "./claim-trip-button";
 import { DayEditControls } from "./day-edit-controls";
 import { DayNarrative } from "./day-narrative";
 import { DeleteTripControl } from "./delete-trip-control";
+import { FlightBlock } from "./flight-block";
+import { StayStretchBlock } from "./stay-stretch-block";
 import { StopMedia } from "./stop-media";
+import type { TripFlightPlanOut } from "@/lib/api/trips";
 import { chooseHero, type HeroStop } from "./trip-guidebook";
 import { TripHero } from "./trip-hero";
 import {
@@ -27,6 +35,8 @@ const WIKIMEDIA_ORIGIN = "https://upload.wikimedia.org";
 
 type TripDetailProps = {
   trip: TripOut;
+  flightPlan?: TripFlightPlanOut;
+  stayStretches?: StayStretchOut[];
 };
 
 function preferenceEntries(
@@ -72,7 +82,11 @@ function chapterTitle(
   return title || null;
 }
 
-export function TripDetail({ trip }: TripDetailProps) {
+export function TripDetail({
+  trip,
+  flightPlan,
+  stayStretches = [],
+}: TripDetailProps) {
   const places = trip.places ?? [];
   const byDay = groupPlacesByDay(places);
   const mediaQuery = useTripMedia(trip.id);
@@ -189,6 +203,8 @@ export function TripDetail({ trip }: TripDetailProps) {
         </div>
       </header>
 
+      <FlightBlock plan={flightPlan} leg="outbound" />
+
       {dayNumbers.length === 0 ? (
         <div className="space-y-3">
           <DayNarrative tripId={trip.id} />
@@ -203,9 +219,12 @@ export function TripDetail({ trip }: TripDetailProps) {
             const groups = splitStops(dayPlaces);
             const dayActive = highlightedDay === dayNumber;
             const dayTitle = chapterTitle(narrativeDays, dayNumber);
+            const stretchAfter = stayStretches.find(
+              (stretch) => stretch.end_day === dayNumber,
+            );
             return (
+              <div key={dayNumber} className="flex flex-col gap-6">
               <section
-                key={dayNumber}
                 className="relative space-y-4 border-l-2 border-primary/20 pl-5 sm:pl-6"
               >
                 <span
@@ -313,10 +332,15 @@ export function TripDetail({ trip }: TripDetailProps) {
                   />
                 </div>
               </section>
+              {stretchAfter ? (
+                <StayStretchBlock tripId={trip.id} stretch={stretchAfter} />
+              ) : null}
+              </div>
             );
           })}
         </div>
       )}
+      <FlightBlock plan={flightPlan} leg="inbound" />
     </section>
   );
 }
