@@ -206,7 +206,12 @@ export function getTripStayStretches(
     "{trip_id}",
     encodeURIComponent(tripId),
   );
-  return getJson<TripStayStretchesOut>(path, { signal, parse: "api" });
+  // Lodging lookup can outlast the default 20s GET budget on a cold Overpass read.
+  return getJson<TripStayStretchesOut>(path, {
+    signal,
+    parse: "api",
+    timeoutMs: 60_000,
+  });
 }
 
 export function getTripStays(

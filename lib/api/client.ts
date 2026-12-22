@@ -182,6 +182,7 @@ type RequestOptions = {
   headers?: Record<string, string>;
   signal?: AbortSignal;
   parse?: ParseMode;
+  timeoutMs?: number;
 };
 
 async function request<T>(options: RequestOptions): Promise<T> {
@@ -217,7 +218,10 @@ async function request<T>(options: RequestOptions): Promise<T> {
 
   let lastError: unknown;
   for (let i = 0; i < maxAttempts; i += 1) {
-    const { signal, timedOut } = withTimeout(options.signal, DEFAULT_TIMEOUT_MS);
+    const { signal, timedOut } = withTimeout(
+      options.signal,
+      options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+    );
     try {
       return await attempt(signal);
     } catch (err) {
@@ -239,13 +243,14 @@ async function request<T>(options: RequestOptions): Promise<T> {
 
 export function getJson<T>(
   path: string,
-  options?: { signal?: AbortSignal; parse?: ParseMode },
+  options?: { signal?: AbortSignal; parse?: ParseMode; timeoutMs?: number },
 ): Promise<T> {
   return request<T>({
     method: "GET",
     path,
     signal: options?.signal,
     parse: options?.parse,
+    timeoutMs: options?.timeoutMs,
   });
 }
 
