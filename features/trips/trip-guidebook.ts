@@ -231,3 +231,66 @@ export function stayPriceCopy(stay: {
     : stay.price_total.toFixed(2);
   return stay.quote_kind === "sandbox" ? `${amount} · sandbox quote` : amount;
 }
+
+function formatFlightTime(value: string | null | undefined): string | null {
+  const raw = value?.trim();
+  if (!raw) {
+    return null;
+  }
+  return raw.replace("T", " ").replace(/:00$/, "");
+}
+
+export function flightFareCopy(plan: {
+  fare_total?: number | null;
+  fare_currency?: string | null;
+  fare_status?: string | null;
+}): string {
+  if (plan.fare_total == null) {
+    return `Fare ${plan.fare_status || "unknown"}`;
+  }
+  const currency = plan.fare_currency?.trim();
+  const amount = currency
+    ? `${plan.fare_total.toFixed(2)} ${currency}`
+    : plan.fare_total.toFixed(2);
+  return `Fare ${amount}`;
+}
+
+export function flightNumberCopy(
+  flightNumber: string | null | undefined,
+  status: string | null | undefined,
+): string {
+  const number = flightNumber?.trim();
+  return number ? `Flight ${number}` : `Flight number ${status || "unknown"}`;
+}
+
+export function flightScheduleCopy(
+  departureAt: string | null | undefined,
+  arrivalAt: string | null | undefined,
+  status: string | null | undefined,
+): string {
+  const depart = formatFlightTime(departureAt);
+  const arrive = formatFlightTime(arrivalAt);
+  if (depart && arrive) {
+    return `${depart} → ${arrive}`;
+  }
+  if (depart) {
+    return `Departs ${depart}`;
+  }
+  if (arrive) {
+    return `Arrives ${arrive}`;
+  }
+  return `Schedule ${status || "unknown"}`;
+}
+
+export function flightConnectionCopy(
+  connectionAirports: string[] | null | undefined,
+  connectionStatus: string | null | undefined,
+): string {
+  const airports = (connectionAirports ?? [])
+    .map((code) => code.trim())
+    .filter(Boolean);
+  if (airports.length > 0) {
+    return `Connection ${airports.join(", ")}`;
+  }
+  return `Connection ${connectionStatus || "unknown"}`;
+}

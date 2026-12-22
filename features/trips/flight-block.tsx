@@ -1,10 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import { Plane } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiError } from "@/lib/api/errors";
 import type { TripFlightPlanOut } from "@/lib/api/trips";
+import {
+  flightConnectionCopy,
+  flightFareCopy,
+  flightNumberCopy,
+  flightScheduleCopy,
+} from "./trip-guidebook";
 import { useSetFlightOrigin } from "./use-set-flight-origin";
 
 type FlightBlockProps = {
@@ -47,25 +54,34 @@ function RoutePath({
   date: string;
 }) {
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-      <div className="min-w-0 sm:w-28">
-        <p className="font-heading text-2xl font-semibold tracking-tight">
-          {fromIata}
-        </p>
-        <p className="truncate text-sm text-muted-foreground">{fromCity}</p>
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-3">
+      <div className="flex min-w-0 items-start gap-3 sm:w-32 sm:flex-col sm:gap-1">
+        <span className="mt-1 size-3 shrink-0 rounded-full bg-primary ring-4 ring-primary/15 sm:mt-0" />
+        <div className="min-w-0">
+          <p className="font-heading text-2xl font-semibold tracking-tight">
+            {fromIata}
+          </p>
+          <p className="truncate text-sm text-muted-foreground">{fromCity}</p>
+        </div>
       </div>
       <div className="flex min-w-0 flex-1 items-center gap-2 text-muted-foreground">
         <span className="h-px flex-1 bg-border" />
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+          <Plane className="size-4" aria-hidden="true" />
+        </span>
         <span className="shrink-0 text-xs font-medium tracking-wide uppercase">
           {date}
         </span>
         <span className="h-px flex-1 bg-border" />
       </div>
-      <div className="min-w-0 sm:w-28 sm:text-right">
-        <p className="font-heading text-2xl font-semibold tracking-tight">
-          {toIata}
-        </p>
-        <p className="truncate text-sm text-muted-foreground">{toCity}</p>
+      <div className="flex min-w-0 items-start gap-3 sm:w-32 sm:flex-col sm:items-end sm:gap-1 sm:text-right">
+        <span className="mt-1 size-3 shrink-0 rounded-full bg-primary ring-4 ring-primary/15 sm:mt-0" />
+        <div className="min-w-0">
+          <p className="font-heading text-2xl font-semibold tracking-tight">
+            {toIata}
+          </p>
+          <p className="truncate text-sm text-muted-foreground">{toCity}</p>
+        </div>
       </div>
     </div>
   );
@@ -119,10 +135,22 @@ export function FlightBlock({
   }
 
   return (
-    <section className="flex w-full flex-col gap-3 rounded-2xl border border-border/70 bg-card p-4">
-      <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-        {title}
-      </p>
+    <section className="flex w-full flex-col gap-4 rounded-2xl border border-border/70 bg-card p-4 shadow-sm">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <span className="flex size-9 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <Plane className="size-4" aria-hidden="true" />
+          </span>
+          <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+            {title}
+          </p>
+        </div>
+        {flight && plan?.available ? (
+          <p className="font-heading text-lg font-semibold tracking-tight">
+            {flightFareCopy(plan)}
+          </p>
+        ) : null}
+      </div>
       {loading && !plan ? (
         <p className="text-sm text-muted-foreground">Loading flight plan…</p>
       ) : null}
@@ -201,13 +229,22 @@ export function FlightBlock({
             }
             date={flight.date}
           />
-          <p className="text-sm text-muted-foreground">
-            Connection {flight.connection_status || "unknown"}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            Fare {plan.fare_status || "unknown"} · Flight number{" "}
-            {plan.flight_number_status || "unknown"} · Schedule{" "}
-            {plan.schedule_status || "unknown"}
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            {[
+              flight.airline?.trim() || null,
+              flightNumberCopy(flight.flight_number, plan.flight_number_status),
+              flightScheduleCopy(
+                flight.departure_at,
+                flight.arrival_at,
+                plan.schedule_status,
+              ),
+              flightConnectionCopy(
+                flight.connection_airports,
+                flight.connection_status,
+              ),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
         </>
       ) : null}

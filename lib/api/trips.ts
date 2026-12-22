@@ -198,7 +198,12 @@ export function getTripFlightPlan(
     "{trip_id}",
     encodeURIComponent(tripId),
   );
-  return getJson<TripFlightPlanOut>(path, { signal, parse: "api" });
+  // Live flight search can outlast the default 20s GET budget.
+  return getJson<TripFlightPlanOut>(path, {
+    signal,
+    parse: "api",
+    timeoutMs: 60_000,
+  });
 }
 
 export function setTripFlightOrigin(
@@ -239,7 +244,12 @@ export function getTripStays(
   signal?: AbortSignal,
 ): Promise<TripStaysOut> {
   const path = STAYS_PATH.replace("{trip_id}", encodeURIComponent(tripId));
-  return getJson<TripStaysOut>(path, { signal, parse: "api" });
+  // Live hotel rates can outlast the default 20s GET budget.
+  return getJson<TripStaysOut>(path, {
+    signal,
+    parse: "api",
+    timeoutMs: 60_000,
+  });
 }
 
 export function confirmStayAsBase(
