@@ -1072,6 +1072,19 @@ export interface components {
              * @default unknown
              */
             availability_status: string;
+            /** Photo Url */
+            photo_url?: string | null;
+            /** Star Rating */
+            star_rating?: number | null;
+            /** Price Total */
+            price_total?: number | null;
+            /** Price Currency */
+            price_currency?: string | null;
+            /**
+             * Quote Kind
+             * @default unknown
+             */
+            quote_kind: string;
         };
         /** PaginatedResponse[PlaceOut] */
         PaginatedResponse_PlaceOut_: {
