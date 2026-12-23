@@ -36,6 +36,9 @@ const WIKIMEDIA_ORIGIN = "https://upload.wikimedia.org";
 type TripDetailProps = {
   trip: TripOut;
   flightPlan?: TripFlightPlanOut;
+  flightPlanLoading?: boolean;
+  flightPlanError?: boolean;
+  onRetryFlightPlan?: () => void;
   stayStretches?: StayStretchOut[];
 };
 
@@ -85,6 +88,9 @@ function chapterTitle(
 export function TripDetail({
   trip,
   flightPlan,
+  flightPlanLoading = false,
+  flightPlanError = false,
+  onRetryFlightPlan,
   stayStretches = [],
 }: TripDetailProps) {
   const places = trip.places ?? [];
@@ -203,7 +209,16 @@ export function TripDetail({
         </div>
       </header>
 
-      <FlightBlock plan={flightPlan} leg="outbound" />
+      <FlightBlock
+        tripId={trip.id}
+        startDate={trip.start_date}
+        plan={flightPlan}
+        leg="outbound"
+        loading={flightPlanLoading}
+        error={flightPlanError}
+        canSetOrigin
+        onRetry={onRetryFlightPlan}
+      />
 
       {dayNumbers.length === 0 ? (
         <div className="space-y-3">
@@ -340,7 +355,12 @@ export function TripDetail({
           })}
         </div>
       )}
-      <FlightBlock plan={flightPlan} leg="inbound" />
+      <FlightBlock
+        tripId={trip.id}
+        startDate={trip.start_date}
+        plan={flightPlan}
+        leg="inbound"
+      />
     </section>
   );
 }

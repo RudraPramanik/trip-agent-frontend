@@ -91,6 +91,11 @@ export function TripPage({ tripId }: TripPageProps) {
         <TripDetail
           trip={trip.data}
           flightPlan={flightPlan.data}
+          flightPlanLoading={flightPlan.isPending}
+          flightPlanError={flightPlan.isError}
+          onRetryFlightPlan={() => {
+            void flightPlan.refetch();
+          }}
           stayStretches={showStretchStays ? stretches : []}
         />
         <section className="flex w-full flex-col gap-3">

@@ -521,6 +521,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trips/{trip_id}/flight-origin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Trip Flight Origin
+         * @description Store a trusted origin for the planned flight card.
+         */
+        post: operations["set_trip_flight_origin_api_v1_trips__trip_id__flight_origin_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trips/{trip_id}/stay-stretches": {
         parameters: {
             query?: never;
@@ -960,6 +980,11 @@ export interface components {
              */
             connection_status: string;
         };
+        /** FlightOriginIn */
+        FlightOriginIn: {
+            /** Origin */
+            origin: string;
+        };
         /**
          * GeometryProvenance
          * @enum {string}
@@ -1170,6 +1195,8 @@ export interface components {
             accommodation_label?: string | null;
             /** Travel Dates */
             travel_dates?: string | null;
+            /** Origin */
+            origin?: string | null;
             discovery_anchor?: components["schemas"]["DiscoveryAnchorIn"] | null;
             /** Radius Km */
             radius_km?: number | null;
@@ -1288,6 +1315,16 @@ export interface components {
              * @default false
              */
             available: boolean;
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /**
+             * Origin Needed
+             * @default false
+             */
+            origin_needed: boolean;
             /** Origin City */
             origin_city?: string | null;
             origin_airport?: components["schemas"]["AirportOut"] | null;
@@ -1332,6 +1369,10 @@ export interface components {
             start_date?: string | null;
             /** End Date */
             end_date?: string | null;
+            /** Origin City */
+            origin_city?: string | null;
+            /** Origin Iata */
+            origin_iata?: string | null;
             /** Preferences */
             preferences?: {
                 [key: string]: unknown;
@@ -2324,6 +2365,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_TripFlightPlanOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_trip_flight_origin_api_v1_trips__trip_id__flight_origin_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlightOriginIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
