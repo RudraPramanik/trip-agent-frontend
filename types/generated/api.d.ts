@@ -979,6 +979,16 @@ export interface components {
              * @default unknown
              */
             connection_status: string;
+            /** Connection Airports */
+            connection_airports?: string[];
+            /** Flight Number */
+            flight_number?: string | null;
+            /** Airline */
+            airline?: string | null;
+            /** Departure At */
+            departure_at?: string | null;
+            /** Arrival At */
+            arrival_at?: string | null;
         };
         /** FlightOriginIn */
         FlightOriginIn: {
@@ -1072,6 +1082,19 @@ export interface components {
              * @default unknown
              */
             availability_status: string;
+            /** Photo Url */
+            photo_url?: string | null;
+            /** Star Rating */
+            star_rating?: number | null;
+            /** Price Total */
+            price_total?: number | null;
+            /** Price Currency */
+            price_currency?: string | null;
+            /**
+             * Quote Kind
+             * @default unknown
+             */
+            quote_kind: string;
         };
         /** PaginatedResponse[PlaceOut] */
         PaginatedResponse_PlaceOut_: {
@@ -1302,6 +1325,8 @@ export interface components {
             /** End Day */
             end_day: number;
             stay?: components["schemas"]["LodgingSuggestionOut"] | null;
+            /** Stays */
+            stays?: components["schemas"]["LodgingSuggestionOut"][];
         };
         /**
          * StopStatus
@@ -1346,6 +1371,10 @@ export interface components {
              * @default unknown
              */
             schedule_status: string;
+            /** Fare Total */
+            fare_total?: number | null;
+            /** Fare Currency */
+            fare_currency?: string | null;
         };
         /** TripOut */
         TripOut: {

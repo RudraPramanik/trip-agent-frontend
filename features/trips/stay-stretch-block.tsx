@@ -1,49 +1,70 @@
 "use client";
 
-import type { StayStretchOut } from "@/lib/api/trips";
+import type { LodgingSuggestionOut, StayStretchOut } from "@/lib/api/trips";
+import { StayCard } from "./stay-card";
 import { stayEmptyCopy } from "./trip-guidebook";
-import { useConfirmStayBase } from "./use-confirm-stay-base";
-import { Button } from "@/components/ui/button";
 
 type StayStretchBlockProps = {
   tripId: string;
   stretch: StayStretchOut;
 };
 
+function stretchPicks(stretch: StayStretchOut): LodgingSuggestionOut[] {
+  if (stretch.stays && stretch.stays.length > 0) {
+    return stretch.stays.slice(0, 3);
+  }
+  return stretch.stay ? [stretch.stay] : [];
+}
+
 export function StayStretchBlock({ tripId, stretch }: StayStretchBlockProps) {
-  const confirm = useConfirmStayBase(tripId);
-  const stay = stretch.stay;
-  const emptyCopy = stayEmptyCopy(stay ? 1 : 0, false);
+  const picks = stretchPicks(stretch);
+  const emptyCopy = stayEmptyCopy(picks.length, false);
   const dayLabel =
     stretch.start_day === stretch.end_day
       ? `Day ${stretch.start_day}`
       : `Days ${stretch.start_day}–${stretch.end_day}`;
+  const priced = picks.filter((stay) => stay.price_total != null);
+  const lowestTotal =
+    priced.length > 0
+      ? Math.min(...priced.map((stay) => Number(stay.price_total)))
+      : null;
 
   return (
-    <section className="flex w-full flex-col gap-2 rounded-2xl border border-border/70 bg-card p-4">
-      <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-        Stay · {dayLabel}
-      </p>
-      {stay ? (
-        <>
-          <p className="font-medium">{stay.name}</p>
+    <section className="flex w-full flex-col gap-3 rounded-2xl border border-border/70 bg-card p-4">
+      <div className="space-y-1">
+        <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+          Stay · {dayLabel}
+        </p>
+        {picks.length > 1 ? (
           <p className="text-sm text-muted-foreground">
-            {stay.distance_to_base_km.toFixed(1)} km from base
+            {priced.length > 1
+              ? "Pick a hotel. One option is the lowest sourced stay total."
+              : "Pick a hotel."}
           </p>
-          <p className="text-sm text-muted-foreground">Price unknown</p>
-          <p className="text-sm text-muted-foreground">Availability unknown</p>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={confirm.isPending}
-            onClick={() => {
-              confirm.mutate({ placeId: stay.place_id });
-            }}
-          >
-            Use as trip base
-          </Button>
-        </>
+        ) : null}
+      </div>
+      {picks.length > 0 ? (
+        <ul className="flex flex-col gap-4">
+          {picks.map((stay) => {
+            const isLowest =
+              lowestTotal != null &&
+              stay.price_total != null &&
+              Number(stay.price_total) === lowestTotal;
+            return (
+              <li
+                key={stay.place_id}
+                className="border-b border-border/50 pb-4 last:border-b-0 last:pb-0"
+              >
+                {isLowest && priced.length > 1 ? (
+                  <p className="mb-2 text-xs font-medium tracking-wide text-primary uppercase">
+                    Lowest price
+                  </p>
+                ) : null}
+                <StayCard tripId={tripId} stay={stay} />
+              </li>
+            );
+          })}
+        </ul>
       ) : (
         <p className="text-sm text-muted-foreground">{emptyCopy}</p>
       )}

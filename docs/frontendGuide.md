@@ -285,8 +285,8 @@ Auth vocabulary: **None** | **Optional** | **Required** (+ ownership notes).
 | GET | `/api/v1/trips` | Required | Bare `PaginatedResponse<TripOut>` for authenticated user |
 | GET | `/api/v1/trips/{id}` | Optional + ownership | Guest session **or** owner |
 | GET | `/api/v1/trips/{id}/geojson` | None (public) | Raw `FeatureCollection` — see §15 |
-| GET | `/api/v1/trips/{id}/flight-plan` | Optional + ownership | Planned flight sketch; unavailable when the flag is off or origin cannot be resolved |
-| GET | `/api/v1/trips/{id}/stay-stretches` | Optional + ownership | One stay per nearby day stretch; empty when the flag is off |
+| GET | `/api/v1/trips/{id}/flight-plan` | Optional + ownership | Planned flight sketch; unavailable when the flag is off or origin cannot be resolved. A sourced plan may include `fare_total`, `fare_currency`, and per-leg `flight_number`, `airline`, `departure_at`, `arrival_at`, and `connection_airports`. Missing facts keep unknown status copy. |
+| GET | `/api/v1/trips/{id}/stay-stretches` | Optional + ownership | Up to three ranked stays per nearby day stretch; empty when the flag is off. `stay` is the first ranked hotel and `stays` holds the picks. Stretch stays use the same sourced card fields as `/stays`, including a live `quote_kind` when the source returned a live total. |
 | DELETE | `/api/v1/trips/{id}` | Required + ownership | **No anonymous delete**; HTTP 204 |
 | POST | `/api/v1/trips/{id}/claim` | Required | Session must match; unclaimed only |
 | PATCH | `/api/v1/trips/{id}/days/{day}/stops/reorder` | Required + owner | Body `ReorderStopsIn`; trip-edit rate limit |

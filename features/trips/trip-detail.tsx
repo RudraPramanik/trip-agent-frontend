@@ -220,6 +220,18 @@ export function TripDetail({
         onRetry={onRetryFlightPlan}
       />
 
+      {stayStretches.length > 0 ? (
+        <div className="flex flex-col gap-4">
+          {stayStretches.map((stretch) => (
+            <StayStretchBlock
+              key={`${stretch.start_day}-${stretch.end_day}`}
+              tripId={trip.id}
+              stretch={stretch}
+            />
+          ))}
+        </div>
+      ) : null}
+
       {dayNumbers.length === 0 ? (
         <div className="space-y-3">
           <DayNarrative tripId={trip.id} />
@@ -234,9 +246,6 @@ export function TripDetail({
             const groups = splitStops(dayPlaces);
             const dayActive = highlightedDay === dayNumber;
             const dayTitle = chapterTitle(narrativeDays, dayNumber);
-            const stretchAfter = stayStretches.find(
-              (stretch) => stretch.end_day === dayNumber,
-            );
             return (
               <div key={dayNumber} className="flex flex-col gap-6">
               <section
@@ -347,9 +356,6 @@ export function TripDetail({
                   />
                 </div>
               </section>
-              {stretchAfter ? (
-                <StayStretchBlock tripId={trip.id} stretch={stretchAfter} />
-              ) : null}
               </div>
             );
           })}
