@@ -8,7 +8,6 @@ import type {
   TripOut,
   TripPlaceOut,
 } from "@/lib/api/trips";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { useNarrativeStore } from "@/store/narrative";
 import { AddStopControl } from "./add-stop-control";
@@ -22,10 +21,6 @@ import { StopMedia } from "./stop-media";
 import type { TripFlightPlanOut } from "@/lib/api/trips";
 import { chooseHero, type HeroStop } from "./trip-guidebook";
 import { TripHero } from "./trip-hero";
-import {
-  tripDiscoveryAnchorName,
-  tripRouteStartLabel,
-} from "./trip-location-summary";
 import { splitStops } from "./trip-selection";
 import { useTripSelection } from "./trip-selection-store";
 import { useDestinationMedia } from "./use-destination-media";
@@ -41,26 +36,6 @@ type TripDetailProps = {
   onRetryFlightPlan?: () => void;
   stayStretches?: StayStretchOut[];
 };
-
-function preferenceEntries(
-  preferences: TripOut["preferences"],
-): { key: string; value: string }[] {
-  if (!preferences) {
-    return [];
-  }
-  return Object.entries(preferences).flatMap(([key, value]) => {
-    if (value === undefined || value === null) {
-      return [];
-    }
-    if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
-      return [{ key, value: String(value) }];
-    }
-    if (Array.isArray(value)) {
-      return [{ key, value: value.map(String).join(", ") }];
-    }
-    return [{ key, value: JSON.stringify(value) }];
-  });
-}
 
 function groupPlacesByDay(places: TripPlaceOut[]): Map<number, TripPlaceOut[]> {
   const byDay = new Map<number, TripPlaceOut[]>();
@@ -138,9 +113,6 @@ export function TripDetail({
     dayCount > 0
       ? Array.from({ length: dayCount }, (_, i) => i + 1)
       : [...byDay.keys()].sort((a, b) => a - b);
-  const prefs = preferenceEntries(trip.preferences);
-  const anchorName = tripDiscoveryAnchorName(trip);
-  const routeStart = tripRouteStartLabel(trip);
   // Routed stops in day then stop order: the hero takes the first one with a usable photo.
   const routedInOrder = dayNumbers.flatMap(
     (day) => splitStops(byDay.get(day) ?? []).routed,
@@ -180,29 +152,12 @@ export function TripDetail({
               Itinerary
             </h1>
           </div>
-          <Badge variant="secondary" className="font-normal">
-            {trip.status}
-          </Badge>
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
           <span>
             {trip.days} day{trip.days === 1 ? "" : "s"}
           </span>
-          {anchorName ? <span>Search focus: {anchorName}</span> : null}
-          {routeStart ? <span>{routeStart}</span> : null}
         </div>
-        {prefs.length > 0 ? (
-          <ul className="flex flex-wrap gap-1.5">
-            {prefs.map(({ key, value }) => (
-              <li key={key}>
-                <Badge variant="outline" className="font-normal">
-                  <span className="text-muted-foreground">{key}</span>
-                  {value ? `: ${value}` : null}
-                </Badge>
-              </li>
-            ))}
-          </ul>
-        ) : null}
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <ClaimTripButton trip={trip} />
           <DeleteTripControl tripId={trip.id} navigateAway />

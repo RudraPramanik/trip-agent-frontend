@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardAction,
@@ -23,9 +22,6 @@ function LoginCta({ message }: { message: string }) {
         <Button type="button" size="sm" onClick={startGoogleLogin}>
           Login
         </Button>
-        <span className="max-w-xs text-xs text-muted-foreground">
-          Login may land on the API JSON page until FRONTEND_URL bounce exists.
-        </span>
       </div>
     </section>
   );
@@ -129,9 +125,6 @@ export function TripsList() {
                   <DeleteTripControl tripId={trip.id} />
                 </CardAction>
               </CardHeader>
-              <div className="px-4 pb-4">
-                <Badge variant="secondary">{trip.status}</Badge>
-              </div>
             </Card>
           </li>
         ))}

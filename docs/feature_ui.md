@@ -142,7 +142,7 @@ Generate page still mounts planner barrel only.
 
 - Guest/401: illustrated empty + Login CTA (existing copy, including OAuth bounce helper).
 - Authenticated empty: CTA back to Plan.
-- Items as **cards**: days, status, link to detail, delete control. Do not invent destination names (TripOut has `destination_id` only). Optional: tiny placeholder art by day count — not fake titles.
+- Items as **cards**: days, link to detail, delete control. Do not show trip status (`failed`, `complete`, or similar). Do not invent destination names (TripOut has `destination_id` only). Optional: tiny placeholder art by day count — not fake titles.
 
 ### 6.5 Trip detail (`features/trips` + `features/places`)
 
@@ -154,7 +154,7 @@ Route overlays are server GeoJSON LineStrings only (sibling BE `hybrid-routing-t
 
 Itinerary:
 
-- Trip header: status, days, preference chips, claim + delete.
+- Trip header: days, claim + delete. Do not show trip status (`failed`, `complete`, or similar), Search focus, Route start coordinates, or raw preference chips.
 - Days as a **timeline**: stop name, time, arrival note; narrative via `react-markdown` + `remark-gfm` only.
 - Empty days/stops: honest empty, no fake stops.
 - Owner day-edit + add-stop remain; guest disabled + login path; same 401/403-guest/403-owner/409/422/429/503 copy.

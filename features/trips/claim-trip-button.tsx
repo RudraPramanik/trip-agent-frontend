@@ -14,8 +14,7 @@ type ClaimTripButtonProps = {
 };
 
 /**
- * Claim after Google login on the trip. Best-effort until API FRONTEND_URL
- * OAuth bounce keeps wandr_session aligned with the guest trip.
+ * Claim after Google login on the trip.
  */
 export function ClaimTripButton({ trip }: ClaimTripButtonProps) {
   const auth = useAuthMe();
@@ -36,10 +35,6 @@ export function ClaimTripButton({ trip }: ClaimTripButtonProps) {
         <Button type="button" size="sm" variant="outline" onClick={startGoogleLogin}>
           Login to claim
         </Button>
-        <span className="max-w-sm text-xs text-zinc-500">
-          Claim needs a matching session after login. Until FRONTEND_URL bounce
-          works, local cookies may be required.
-        </span>
       </div>
     );
   }
