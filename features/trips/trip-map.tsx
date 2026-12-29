@@ -318,6 +318,12 @@ export function TripMap({ geojson, tripId, onCollapse, className }: TripMapProps
     map.resize();
     map.addControl(new NavigationControl({ showCompass: false }), "top-right");
 
+    const resizeMap = () => {
+      mapRef.current?.resize();
+    };
+    const resizeObserver = new ResizeObserver(resizeMap);
+    resizeObserver.observe(containerRef.current);
+
     const onMapError = (e: { error?: { message?: string } }) => {
       // Tile 404s are common; collapsing on every error leaves overlays with no basemap
       // (reads as a solid-color box). Only collapse when the style itself fails to load.
@@ -363,6 +369,7 @@ export function TripMap({ geojson, tripId, onCollapse, className }: TripMapProps
 
     return () => {
       styleGenRef.current += 1;
+      resizeObserver.disconnect();
       map.off("error", onMapError);
       map.off("click", POINT_LAYER_ID, onPointClick);
       map.remove();
